@@ -245,11 +245,6 @@
         </div>
 
         <div class="field">
-          <label>Duração Estimada (min) (opcional)</label>
-          <input id="duracaoEst" type="number" min="1" max="600" step="5" placeholder="Ex: 30">
-        </div>
-
-        <div class="field">
           <label>Tipo de Operação</label>
           <select id="tipoOperacao"></select>
         </div>
@@ -264,7 +259,7 @@
           <select id="clima"></select>
         </div>
 
-        <div class="field">
+        <div class="field full-span">
           <label>Relógio do Dispositivo</label>
           <div class="dh-badge">
             <span id="displayRelogio">--/--/---- --:--:--</span>
@@ -537,7 +532,7 @@
     function formatarErroConexao(err) {
       var msg = (err && err.message) ? err.message : String(err || "Erro desconhecido");
       if (msg.indexOf("Failed to fetch") !== -1 || msg.indexOf("Load failed") !== -1) {
-        return "Falha de conexão com a planilha (CORS/Permissão). No Apps Script, confira se a implantação está publicada em NOVA VERSÃO (Código.gs v2.3), Executar como 'Eu' e Quem pode acessar 'Qualquer pessoa'.";
+        return "Falha de conexão com a planilha (CORS/Permissão). No Apps Script, confira se a implantação está publicada em NOVA VERSÃO (Código.gs v2.3.1), Executar como 'Eu' e Quem pode acessar 'Qualquer pessoa'.";
       }
       return msg;
     }
@@ -977,7 +972,6 @@
       if (s.clima) linhas.push("🌤️ *Meteorologia:* " + s.clima);
       linhas.push("📏 *Altitude Máxima:* " + s.altitudeMaxM + " m AGL (" + altFt + " ft)");
       if (s.raioOperacaoM) linhas.push("⭕ *Raio de Operação:* " + s.raioOperacaoM + " m");
-      if (s.duracaoEstimadaMin) linhas.push("⏳ *Duração Estimada:* " + s.duracaoEstimadaMin + " min");
       if (s.alertaCategoria && s.alertaCategoria.excedeu) {
         linhas.push(s.alertaCategoria.textoWhats);
       }
@@ -1078,7 +1072,6 @@
           localizacao: localizacao,
           altitudeMaxM: altNum,
           raioOperacaoM: raioStr,
-          duracaoEstimadaMin: document.getElementById("duracaoEst").value.trim(),
           tipoOperacao: document.getElementById("tipoOperacao").value,
           periodo: document.getElementById("periodo").value,
           clima: document.getElementById("clima").value
@@ -1107,7 +1100,6 @@
           altitudeMaxM: altNum,
           altitudeFt: avCat.altFt,
           raioOperacaoM: payload.raioOperacaoM,
-          duracaoEstimadaMin: payload.duracaoEstimadaMin,
           tipoOperacao: payload.tipoOperacao,
           periodo: payload.periodo,
           clima: payload.clima,
@@ -1419,7 +1411,6 @@
       document.getElementById("localizacao").value = "";
       document.getElementById("altitudeMax").value = "";
       document.getElementById("raioOp").value = "";
-      document.getElementById("duracaoEst").value = "";
       atualizarAlertaCategoriaAberta();
       mostrarEtapa("PRE");
       setMsg("Pronto para nova solicitação de voo.");
