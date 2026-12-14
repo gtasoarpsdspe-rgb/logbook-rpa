@@ -1,0 +1,1895 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Logbook RPA</title>
+
+  <!-- PWA / Instalação Nativa (Android e iOS) -->
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Logbook RPA">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: #0b1220; color: #f8fafc; margin: 0; padding: 12px;
+      min-height: 100vh; display: flex; justify-content: center; align-items: flex-start;
+    }
+    .card {
+      width: 100%; max-width: 820px; background: #162032; border-radius: 14px;
+      padding: 18px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5); border: 1px solid #2b3b55;
+    }
+    .top-status {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      margin-bottom: 10px; flex-wrap: wrap;
+    }
+    .pill-rede {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+      border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: #052e16; color: #86efac; border: 1px solid #166534;
+    }
+    .pill-rede.off {
+      background: #451a03; color: #fde68a; border-color: #d97706;
+    }
+    .btn-instalar {
+      display: none; width: auto; min-height: 32px; padding: 5px 12px; border-radius: 999px;
+      background: #0284c7; color: #fff; border: 1px solid #38bdf8; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .banner-config {
+      display: none; background: #450a0a; border: 2px solid #ef4444; color: #fecaca;
+      border-radius: 10px; padding: 10px 12px; font-size: 12.5px; margin-bottom: 12px;
+    }
+    .header-bar { text-align: center; margin-bottom: 14px; }
+    h2 { margin: 0; font-size: 20px; color: #38bdf8; letter-spacing: 0.3px; }
+    .sub { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+    .stepper {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 14px 0 18px 0;
+    }
+    .step {
+      background: #0f172a; border: 1px solid #2b3b55; border-radius: 8px;
+      padding: 7px 4px; text-align: center; font-size: 11px; font-weight: 700; color: #64748b;
+    }
+    .step.ativo { border-color: #38bdf8; color: #e0f2fe; background: #0c4a6e; }
+    .step.feito { border-color: #22c55e; color: #bbf7d0; background: #052e16; }
+    .form-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .field { display: flex; flex-direction: column; }
+    .full-span { grid-column: 1 / -1; }
+    label { font-size: 12.5px; color: #cbd5e1; font-weight: 600; margin-bottom: 5px; }
+    input, select, textarea, button {
+      width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid #334155; font-size: 15px;
+    }
+    input, select, textarea { background: #0f172a; color: #f8fafc; }
+    textarea { min-height: 74px; resize: vertical; font-family: inherit; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: #38bdf8; }
+    input[readonly], select:disabled { background: #131c2e; color: #94a3b8; border-color: #243247; }
+    .input-alerta { border-color: #ef4444 !important; background: #1f1218 !important; }
+    .local-row { display: flex; gap: 8px; }
+    .local-row input { flex: 1; min-width: 0; }
+    .btn-gps {
+      width: auto; padding: 0 12px; background: #0369a1; color: #e0f2fe;
+      border: 1px solid #38bdf8; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer;
+    }
+    .alerta-cat-box {
+      padding: 12px 14px; border-radius: 10px; font-size: 13px; line-height: 1.45;
+      border: 1px solid #334155; background: #0f172a; color: #94a3b8;
+    }
+    .alerta-cat-box.ok { border-color: #166534; background: #052e16; color: #bbf7d0; }
+    .alerta-cat-box.excedido {
+      border: 2px solid #ef4444; background: #450a0a; color: #fecaca; font-weight: 600;
+    }
+    .dh-badge {
+      min-height: 44px; display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 12px; border-radius: 8px; background: #0f172a; border: 1px dashed #38bdf8;
+      color: #7dd3fc; font-family: monospace; font-size: 14px;
+    }
+    .acao {
+      border: none; font-weight: 700; cursor: pointer; font-size: 15px;
+      transition: opacity 0.15s; text-decoration: none;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .acao:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-azul { background: #0284c7; color: #fff; }
+    .btn-verde { background: #16a34a; color: #fff; }
+    .btn-whats { background: #25D366; color: #052e16; border-radius: 8px; min-height: 46px; width: 100%; }
+    .btn-ambar { background: #d97706; color: #fff; }
+    .btn-vermelho { background: #dc2626; color: #fff; }
+    .btn-sec { background: #334155; color: #e2e8f0; border: 1px solid #475569; }
+    .painel-box {
+      background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 16px; margin-top: 8px;
+    }
+    .painel-box.auth { border-color: #f59e0b; }
+    .painel-box.voo { border: 2px solid #0284c7; text-align: center; }
+    .painel-box.pausado { border: 2px solid #f59e0b; text-align: center; }
+    .id-chip {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      background: #1e3a8a; color: #bfdbfe; font-family: monospace; font-size: 13px; font-weight: 700;
+    }
+    .preview-texto {
+      text-align: left; background: #0b1220; border: 1px solid #2b3b55; border-radius: 8px;
+      padding: 12px; margin: 12px 0; font-size: 13px; color: #e2e8f0;
+      white-space: pre-line; line-height: 1.5; font-family: inherit;
+    }
+    .cronometro-valor {
+      font-size: 44px; font-weight: 800; font-family: monospace; color: #22c55e; margin: 8px 0;
+    }
+    .btn-row { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
+    .msg {
+      margin-top: 12px; font-size: 13.5px; font-weight: 600; text-align: center;
+      color: #fbbf24; min-height: 20px;
+    }
+    .hist-wrap { margin-top: 18px; border-top: 1px solid #2b3b55; padding-top: 12px; }
+    .hist-item {
+      background: #0f172a; border: 1px solid #2b3b55; border-radius: 8px;
+      padding: 8px 12px; margin-top: 6px; font-size: 12px;
+      display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .tag-st { font-weight: 700; color: #38bdf8; }
+    @media (min-width: 680px) {
+      body { padding: 24px 18px; }
+      .card { padding: 26px 30px; }
+      .form-grid { grid-template-columns: 1fr 1fr; gap: 14px 18px; }
+      .btn-row { grid-template-columns: 1fr 1fr; }
+      .cronometro-valor { font-size: 52px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="top-status">
+      <span id="pillRede" class="pill-rede">🟢 Online</span>
+      <button type="button" id="btnInstalarPwa" class="btn-instalar" onclick="instalarPwa()">📲 Instalar App</button>
+    </div>
+
+    <div id="bannerApiFaltando" class="banner-config">
+      ⚠️ <strong>Configuração pendente:</strong> edite <code>APP_CONFIG.API_URL</code> no <code>index.html</code> e cole a URL <code>/exec</code> publicada no Google Apps Script.
+    </div>
+
+    <div class="header-bar">
+      <h2 id="tituloApp">Logbook RPA — Controle e Autorização de Voo</h2>
+      <div id="subtituloApp" class="sub"></div>
+    </div>
+
+    <div class="stepper">
+      <div id="st1" class="step ativo">1. Pré-Voo</div>
+      <div id="st2" class="step">2. Autorização</div>
+      <div id="st3" class="step">3. Em Voo</div>
+      <div id="st4" class="step">4. Relatório</div>
+    </div>
+
+    <!-- ==================== ETAPA 1: PRÉ-VOO / SOLICITAÇÃO ==================== -->
+    <div id="etapaPreVoo">
+      <div class="form-grid">
+        <div class="field">
+          <label>Prefixo da Aeronave (SISANT) *</label>
+          <input id="prefixo" list="listaPrefixos" placeholder="Ex: PP-206312185" oninput="aoAlterarPrefixo()">
+          <datalist id="listaPrefixos"></datalist>
+        </div>
+
+        <div class="field">
+          <label>Modelo da Aeronave *</label>
+          <select id="modelo" onchange="toggleOutroModelo()"></select>
+        </div>
+
+        <div class="field full-span" id="wrapOutroModelo" style="display:none;">
+          <label>Especifique o Modelo (OUTRO) *</label>
+          <input id="outroModelo" placeholder="Digite o modelo da aeronave">
+        </div>
+
+        <div class="field">
+          <label>Órgão / Operativa *</label>
+          <select id="orgao"></select>
+        </div>
+
+        <div class="field">
+          <label>Unidade / Batalhão / Setor (opcional)</label>
+          <input id="unidade" placeholder="Ex: SOARP / BPRp / CORE (ou deixe vazio)">
+        </div>
+
+        <div class="field">
+          <label>ID SARPAS / Piloto *</label>
+          <input id="piloto" placeholder="Ex: QYQDS - SGT PAULO">
+        </div>
+
+        <div class="field">
+          <label>Observador / Auxiliar (opcional)</label>
+          <input id="observador" placeholder="Ex: CB SILVA (ou deixe vazio)">
+        </div>
+
+        <div class="field">
+          <label>Protocolo SARPAS *</label>
+          <input id="sarpas" placeholder="Ex: X81LA31BC ou EM SOLICITAÇÃO">
+        </div>
+
+        <div class="field">
+          <label>Nome da Operação / Missão *</label>
+          <input id="operacao" placeholder="Ex: Operação Impacto / Patrulhamento">
+        </div>
+
+        <div class="field full-span">
+          <label>Localização / Município / Coordenada GPS *</label>
+          <div class="local-row">
+            <input id="localizacao" placeholder="Ex: Recife - Boa Viagem ou toque em 📍 GPS">
+            <button type="button" id="btnGps" class="btn-gps" onclick="capturarGps()">📍 GPS</button>
+            <button type="button" class="btn-gps" onclick="window.open('https://maps.google.com','_blank')" title="Abrir Google Maps">🗺️</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label id="lblAltitude">Altitude Máxima (m AGL) *</label>
+          <input id="altitudeMax" type="number" min="1" max="1000" step="1" placeholder="Ex: 90" oninput="atualizarAlertaCategoriaAberta()">
+        </div>
+
+        <div class="field">
+          <label id="lblRaio">Raio de Operação (m)</label>
+          <input id="raioOp" type="number" min="10" max="20000" step="10" placeholder="Ex: 250" oninput="atualizarAlertaCategoriaAberta()">
+        </div>
+
+        <div class="field full-span">
+          <div id="boxAlertaCategoriaPre" class="alerta-cat-box"></div>
+        </div>
+
+        <div class="field">
+          <label>Finalidade do Voo *</label>
+          <select id="finalidade"></select>
+        </div>
+
+        <div class="field">
+          <label>Duração Estimada (min) (opcional)</label>
+          <input id="duracaoEst" type="number" min="1" max="600" step="5" placeholder="Ex: 30">
+        </div>
+
+        <div class="field">
+          <label>Tipo de Operação</label>
+          <select id="tipoOperacao"></select>
+        </div>
+
+        <div class="field">
+          <label>Período</label>
+          <select id="periodo"></select>
+        </div>
+
+        <div class="field">
+          <label>Condição Meteorológica</label>
+          <select id="clima"></select>
+        </div>
+
+        <div class="field">
+          <label>Relógio do Dispositivo</label>
+          <div class="dh-badge">
+            <span id="displayRelogio">--/--/---- --:--:--</span>
+            <span style="font-size:11px; color:#94a3b8;">Fuso local</span>
+          </div>
+        </div>
+
+        <div class="field full-span">
+          <button type="button" id="btnSolicitar" class="acao btn-azul" onclick="enviarSolicitacaoAutorizacao()">
+            📋 REGISTRAR E GERAR SOLICITAÇÃO DE AUTORIZAÇÃO
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== ETAPA 2: AGUARDANDO AUTORIZAÇÃO ==================== -->
+    <div id="etapaAutorizacao" style="display:none;">
+      <div class="painel-box auth">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <strong style="color:#fbbf24; font-size:15px;">🟡 Aguardando Autorização no Grupo de Controle</strong>
+          <span id="chipIdAuth" class="id-chip">VOO-...</span>
+        </div>
+        <div style="font-size:12.5px; color:#cbd5e1; margin-top:6px;">
+          1) Envie o relatório prévio abaixo no grupo de WhatsApp de controle de voo.<br>
+          2) Após a liberação, toque em <strong>Autorizado — Iniciar Voo</strong>.
+        </div>
+
+        <div id="alertaCatAuth" class="alerta-cat-box excedido" style="display:none; margin-top:10px;"></div>
+
+        <div id="previewSolicitacao" class="preview-texto"></div>
+
+        <a id="linkWhatsAuth" href="#" target="_blank" rel="noopener" class="acao btn-whats">
+          📲 ENVIAR RELATÓRIO PRÉVIO NO GRUPO DE WHATSAPP
+        </a>
+
+        <div class="btn-row">
+          <button type="button" class="acao btn-sec" onclick="copiarTexto(SESSAO.textoSolicitacao, 'Relatório prévio copiado!')">
+            📋 COPIAR TEXTO PRÉ-VOO
+          </button>
+          <button type="button" id="btnAutorizarIniciar" class="acao btn-verde" onclick="confirmarAutorizacaoEIniciar()">
+            ▶ AUTORIZADO — INICIAR VOO
+          </button>
+        </div>
+
+        <div style="margin-top:10px;">
+          <label style="font-size:12px;">Atualizar Protocolo SARPAS antes da decolagem (opcional)</label>
+          <input id="sarpasConfirmacao" placeholder="Se o SARPAS saiu após a solicitação, atualize aqui">
+        </div>
+
+        <div style="margin-top:12px;">
+          <button type="button" id="btnCancelarSol" class="acao btn-vermelho" onclick="cancelarSolicitacao()">
+            ✖ CANCELAR SOLICITAÇÃO (VOO NÃO REALIZADO)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== ETAPA 3: EM VOO (CRONÔMETRO) ==================== -->
+    <div id="etapaEmVoo" style="display:none;">
+      <div id="alertaCatVoo" class="alerta-cat-box excedido" style="display:none; margin-bottom:10px;"></div>
+
+      <div id="boxCronometro" class="painel-box voo">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+          <span id="chipIdVoo" class="id-chip">VOO-...</span>
+          <span id="metaVooResumo" style="font-size:12px; color:#cbd5e1;"></span>
+        </div>
+
+        <div id="labelCronometro" style="font-size:12px; color:#38bdf8; text-transform:uppercase; letter-spacing:1px; margin-top:6px;">
+          Voo em Andamento (Tempo Real)
+        </div>
+        <div id="displayCronometro" class="cronometro-valor">00:00:00</div>
+        <div id="infoPausas" style="font-size:13px; color:#94a3b8;">Pousos / Trocas de bateria em solo: 0</div>
+
+        <div class="btn-row" style="margin-top:14px;">
+          <button type="button" id="btnPausar" class="acao btn-ambar" onclick="alternarPausa()">
+            ⏸ PAUSAR VOO (TROCA BATERIA)
+          </button>
+          <button type="button" id="btnEncerrar" class="acao btn-vermelho" onclick="encerrarCronometro()">
+            ⏹ ENCERRAR MISSÃO
+          </button>
+        </div>
+      </div>
+
+      <!-- Campos pós-voo exibidos após clicar em ENCERRAR MISSÃO -->
+      <div id="boxEncerramento" class="painel-box" style="display:none; margin-top:14px;">
+        <strong style="color:#38bdf8; font-size:15px;">📝 Fechamento do Logbook Pós-Voo</strong>
+        <div class="form-grid" style="margin-top:12px;">
+          <div class="field">
+            <label>Tempo Real de Voo (HH:MM:SS)</label>
+            <input id="tempoFinalDisplay" readonly>
+          </div>
+
+          <div class="field">
+            <label>Altitude Máxima Registrada</label>
+            <input id="altitudeFinalDisplay" readonly>
+          </div>
+
+          <div class="field">
+            <label>Baterias Utilizadas na Missão *</label>
+            <input id="bateriasUsadas" type="number" inputmode="numeric" min="1" step="1" placeholder="Informe a qtd. (ex: 2)" required>
+          </div>
+
+          <div class="field">
+            <label>Status da Aeronave Pós-Voo *</label>
+            <select id="statusPosVoo"></select>
+          </div>
+
+          <div class="field full-span">
+            <label>Localização Final (opcional — altere se pousou em outro ponto)</label>
+            <input id="localFinal">
+          </div>
+
+          <div class="field full-span">
+            <label>Intercorrências / Observações Pós-Voo</label>
+            <textarea id="intercorrencias" placeholder="Ex: Missão sem alterações, vento moderado, interferência de RF, RTH acionado..."></textarea>
+          </div>
+
+          <div class="field full-span">
+            <button type="button" id="btnSalvarFinal" class="acao btn-verde" onclick="salvarEncerramentoLogbook()">
+              ✔ SALVAR NO LOGBOOK E GERAR RELATÓRIO FINAL
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== ETAPA 4: CONCLUÍDA / RELATÓRIO FINAL ==================== -->
+    <div id="etapaConcluida" style="display:none;">
+      <div class="painel-box" style="border-color:#22c55e;">
+        <div style="text-align:center;">
+          <h3 style="color:#22c55e; margin:0 0 6px 0;">✔ Voo Registrado no Logbook com Sucesso!</h3>
+          <span id="chipIdFinal" class="id-chip">VOO-...</span>
+        </div>
+
+        <div id="previewRelatorioFinal" class="preview-texto"></div>
+
+        <a id="linkWhatsFinal" href="#" target="_blank" rel="noopener" class="acao btn-whats">
+          📲 ENVIAR RELATÓRIO FINAL NO WHATSAPP
+        </a>
+
+        <div class="btn-row">
+          <button type="button" class="acao btn-sec" onclick="copiarTexto(ULTIMO_RELATORIO_FINAL, 'Relatório final copiado!')">
+            📋 COPIAR RELATÓRIO FINAL
+          </button>
+          <button type="button" class="acao btn-azul" onclick="iniciarNovaMissao()">
+            ➕ INICIAR NOVA MISSÃO
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="msg" class="msg"></div>
+
+    <div class="hist-wrap">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:12px; color:#94a3b8; font-weight:700; text-transform:uppercase;">📒 Últimos Registros do Logbook</span>
+        <button type="button" style="width:auto; min-height:30px; padding:4px 10px; font-size:12px; background:#0f172a; color:#38bdf8; cursor:pointer;" onclick="carregarDadosIniciais()">↻ Atualizar</button>
+      </div>
+      <div id="listaHistorico" style="margin-top:6px; color:#64748b; font-size:12px;">Carregando registros...</div>
+    </div>
+  </div>
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Logbook RPA</title>
+
+  <!-- PWA / Instalação Nativa (Android e iOS) -->
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Logbook RPA">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: #0b1220; color: #f8fafc; margin: 0; padding: 12px;
+      min-height: 100vh; display: flex; justify-content: center; align-items: flex-start;
+    }
+    .card {
+      width: 100%; max-width: 820px; background: #162032; border-radius: 14px;
+      padding: 18px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5); border: 1px solid #2b3b55;
+    }
+    .top-status {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      margin-bottom: 10px; flex-wrap: wrap;
+    }
+    .pill-rede {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+      border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: #052e16; color: #86efac; border: 1px solid #166534;
+    }
+    .pill-rede.off {
+      background: #451a03; color: #fde68a; border-color: #d97706;
+    }
+    .btn-instalar {
+      display: none; width: auto; min-height: 32px; padding: 5px 12px; border-radius: 999px;
+      background: #0284c7; color: #fff; border: 1px solid #38bdf8; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .banner-config {
+      display: none; background: #450a0a; border: 2px solid #ef4444; color: #fecaca;
+      border-radius: 10px; padding: 10px 12px; font-size: 12.5px; margin-bottom: 12px;
+    }
+    .header-bar { text-align: center; margin-bottom: 14px; }
+    h2 { margin: 0; font-size: 20px; color: #38bdf8; letter-spacing: 0.3px; }
+    .sub { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+    .stepper {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 14px 0 18px 0;
+    }
+    .step {
+      background: #0f172a; border: 1px solid #2b3b55; border-radius: 8px;
+      padding: 7px 4px; text-align: center; font-size: 11px; font-weight: 700; color: #64748b;
+    }
+    .step.ativo { border-color: #38bdf8; color: #e0f2fe; background: #0c4a6e; }
+    .step.feito { border-color: #22c55e; color: #bbf7d0; background: #052e16; }
+    .form-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .field { display: flex; flex-direction: column; }
+    .full-span { grid-column: 1 / -1; }
+    label { font-size: 12.5px; color: #cbd5e1; font-weight: 600; margin-bottom: 5px; }
+    input, select, textarea, button {
+      width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid #334155; font-size: 15px;
+    }
+    input, select, textarea { background: #0f172a; color: #f8fafc; }
+    /* Caixa alta aplicada APENAS aos campos de texto da Solicitação Pré-Voo e atualização de SARPAS */
+    #etapaPreVoo input:not([type="number"]), #sarpasConfirmacao { text-transform: uppercase; }
+    input::placeholder, textarea::placeholder { text-transform: none; color: #64748b; }
+    textarea { min-height: 74px; resize: vertical; font-family: inherit; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: #38bdf8; }
+    input[readonly], select:disabled { background: #131c2e; color: #94a3b8; border-color: #243247; }
+    .input-alerta { border-color: #ef4444 !important; background: #1f1218 !important; }
+    .local-row { display: flex; gap: 8px; }
+    .local-row input { flex: 1; min-width: 0; }
+    .btn-gps {
+      width: auto; padding: 0 12px; background: #0369a1; color: #e0f2fe;
+      border: 1px solid #38bdf8; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer;
+    }
+    .alerta-cat-box {
+      padding: 12px 14px; border-radius: 10px; font-size: 13px; line-height: 1.45;
+      border: 1px solid #334155; background: #0f172a; color: #94a3b8;
+    }
+    .alerta-cat-box.ok { border-color: #166534; background: #052e16; color: #bbf7d0; }
+    .alerta-cat-box.excedido {
+      border: 2px solid #ef4444; background: #450a0a; color: #fecaca; font-weight: 600;
+    }
+    .dh-badge {
+      min-height: 44px; display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 12px; border-radius: 8px; background: #0f172a; border: 1px dashed #38bdf8;
+      color: #7dd3fc; font-family: monospace; font-size: 14px;
+    }
+    .acao {
+      border: none; font-weight: 700; cursor: pointer; font-size: 15px;
+      transition: opacity 0.15s; text-decoration: none;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .acao:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-azul { background: #0284c7; color: #fff; }
+    .btn-verde { background: #16a34a; color: #fff; }
+    .btn-whats { background: #25D366; color: #052e16; border-radius: 8px; min-height: 46px; width: 100%; }
+    .btn-ambar { background: #d97706; color: #fff; }
+    .btn-vermelho { background: #dc2626; color: #fff; }
+    .btn-sec { background: #334155; color: #e2e8f0; border: 1px solid #475569; }
+    .painel-box {
+      background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 16px; margin-top: 8px;
+    }
+    .painel-box.auth { border-color: #f59e0b; }
+    .painel-box.voo { border: 2px solid #0284c7; text-align: center; }
+    .painel-box.pausado { border: 2px solid #f59e0b; text-align: center; }
+    .id-chip {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      background: #1e3a8a; color: #bfdbfe; font-family: monospace; font-size: 13px; font-weight: 700;
+    }
+    .preview-texto {
+      text-align: left; background: #0b1220; border: 1px solid #2b3b55; border-radius: 8px;
+      padding: 12px; margin: 12px 0; font-size: 13px; color: #e2e8f0;
+      white-space: pre-line; line-height: 1.5; font-family: inherit;
+    }
+    .cronometro-valor {
+      font-size: 44px; font-weight: 800; font-family: monospace; color: #22c55e; margin: 8px 0;
+    }
+    .btn-row { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
+    .msg {
+      margin-top: 12px; font-size: 13.5px; font-weight: 600; text-align: center;
+      color: #fbbf24; min-height: 20px; line-height: 1.4;
+    }
+    .hist-wrap { margin-top: 18px; border-top: 1px solid #2b3b55; padding-top: 12px; }
+    .hist-item {
+      background: #0f172a; border: 1px solid #2b3b55; border-radius: 8px;
+      padding: 8px 12px; margin-top: 6px; font-size: 12px;
+      display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .tag-st { font-weight: 700; color: #38bdf8; }
+    @media (min-width: 680px) {
+      body { padding: 24px 18px; }
+      .card { padding: 26px 30px; }
+      .form-grid { grid-template-columns: 1fr 1fr; gap: 14px 18px; }
+      .btn-row { grid-template-columns: 1fr 1fr; }
+      .cronometro-valor { font-size: 52px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="top-status">
+      <span id="pillRede" class="pill-rede">🟢 Online</span>
+      <button type="button" id="btnInstalarPwa" class="btn-instalar" onclick="instalarPwa()">📲 Instalar App</button>
+    </div>
+
+    <div id="bannerApiFaltando" class="banner-config">
+      ⚠️ <strong>Configuração pendente:</strong> edite <code>APP_CONFIG.API_URL</code> no <code>index.html</code> e cole a URL <code>/exec</code> publicada no Google Apps Script.
+    </div>
+
+    <div class="header-bar">
+      <h2 id="tituloApp">Logbook RPA — Controle e Autorização de Voo</h2>
+      <div id="subtituloApp" class="sub"></div>
+    </div>
+
+    <div class="stepper">
+      <div id="st1" class="step ativo">1. Pré-Voo</div>
+      <div id="st2" class="step">2. Autorização</div>
+      <div id="st3" class="step">3. Em Voo</div>
+      <div id="st4" class="step">4. Relatório</div>
+    </div>
+
+    <!-- ==================== ETAPA 1: PRÉ-VOO / SOLICITAÇÃO (CAIXA ALTA) ==================== -->
+    <div id="etapaPreVoo">
+      <div class="form-grid">
+        <div class="field">
+          <label>Prefixo da Aeronave (SISANT) *</label>
+          <input id="prefixo" list="listaPrefixos" autocapitalize="characters" placeholder="Ex: PP-206312185" oninput="aoAlterarPrefixo()">
+          <datalist id="listaPrefixos"></datalist>
+        </div>
+
+        <div class="field">
+          <label>Modelo da Aeronave *</label>
+          <select id="modelo" onchange="toggleOutroModelo()"></select>
+        </div>
+
+        <div class="field full-span" id="wrapOutroModelo" style="display:none;">
+          <label>Especifique o Modelo (OUTRO) *</label>
+          <input id="outroModelo" autocapitalize="characters" placeholder="Digite o modelo da aeronave">
+        </div>
+
+        <div class="field">
+          <label>Órgão / Operativa *</label>
+          <select id="orgao"></select>
+        </div>
+
+        <div class="field">
+          <label>Unidade / Batalhão / Setor (opcional)</label>
+          <input id="unidade" autocapitalize="characters" placeholder="Ex: SOARP / BPRP / CORE (ou deixe vazio)">
+        </div>
+
+        <div class="field">
+          <label>ID SARPAS / Piloto *</label>
+          <input id="piloto" autocapitalize="characters" placeholder="Ex: QYQDS - SGT PAULO">
+        </div>
+
+        <div class="field">
+          <label>Observador / Auxiliar (opcional)</label>
+          <input id="observador" autocapitalize="characters" placeholder="Ex: CB SILVA (ou deixe vazio)">
+        </div>
+
+        <div class="field">
+          <label>Protocolo SARPAS *</label>
+          <input id="sarpas" autocapitalize="characters" placeholder="Ex: X81LA31BC ou EM SOLICITAÇÃO">
+        </div>
+
+        <div class="field">
+          <label>Nome da Operação / Missão *</label>
+          <input id="operacao" autocapitalize="characters" placeholder="Ex: OPERAÇÃO IMPACTO / PATRULHAMENTO">
+        </div>
+
+        <div class="field full-span">
+          <label>Localização / Município / Coordenada GPS *</label>
+          <div class="local-row">
+            <input id="localizacao" autocapitalize="characters" placeholder="Ex: RECIFE - BOA VIAGEM ou toque em 📍 GPS">
+            <button type="button" id="btnGps" class="btn-gps" onclick="capturarGps()">📍 GPS</button>
+            <button type="button" class="btn-gps" onclick="window.open('https://maps.google.com','_blank')" title="Abrir Google Maps">🗺️</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label id="lblAltitude">Altitude Máxima (m AGL) *</label>
+          <input id="altitudeMax" type="number" min="1" max="1000" step="1" placeholder="Ex: 90" oninput="atualizarAlertaCategoriaAberta()">
+        </div>
+
+        <div class="field">
+          <label id="lblRaio">Raio de Operação (m)</label>
+          <input id="raioOp" type="number" min="10" max="20000" step="10" placeholder="Ex: 250" oninput="atualizarAlertaCategoriaAberta()">
+        </div>
+
+        <div class="field full-span">
+          <div id="boxAlertaCategoriaPre" class="alerta-cat-box"></div>
+        </div>
+
+        <div class="field">
+          <label>Finalidade do Voo *</label>
+          <select id="finalidade"></select>
+        </div>
+
+        <div class="field">
+          <label>Duração Estimada (min) (opcional)</label>
+          <input id="duracaoEst" type="number" min="1" max="600" step="5" placeholder="Ex: 30">
+        </div>
+
+        <div class="field">
+          <label>Tipo de Operação</label>
+          <select id="tipoOperacao"></select>
+        </div>
+
+        <div class="field">
+          <label>Período</label>
+          <select id="periodo"></select>
+        </div>
+
+        <div class="field">
+          <label>Condição Meteorológica</label>
+          <select id="clima"></select>
+        </div>
+
+        <div class="field">
+          <label>Relógio do Dispositivo</label>
+          <div class="dh-badge">
+            <span id="displayRelogio">--/--/---- --:--:--</span>
+            <span style="font-size:11px; color:#94a3b8;">Fuso local</span>
+          </div>
+        </div>
+
+        <div class="field full-span">
+          <button type="button" id="btnSolicitar" class="acao btn-azul" onclick="enviarSolicitacaoAutorizacao()">
+            📋 REGISTRAR E GERAR SOLICITAÇÃO DE AUTORIZAÇÃO
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== ETAPA 2: AGUARDANDO AUTORIZAÇÃO ==================== -->
+    <div id="etapaAutorizacao" style="display:none;">
+      <div class="painel-box auth">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <strong style="color:#fbbf24; font-size:15px;">🟡 Aguardando Autorização no Grupo de Controle</strong>
+          <span id="chipIdAuth" class="id-chip">VOO-...</span>
+        </div>
+        <div style="font-size:12.5px; color:#cbd5e1; margin-top:6px;">
+          1) Envie o relatório prévio abaixo no grupo de WhatsApp de controle de voo.<br>
+          2) Após a liberação, toque em <strong>Autorizado — Iniciar Voo</strong>.
+        </div>
+
+        <div id="alertaCatAuth" class="alerta-cat-box excedido" style="display:none; margin-top:10px;"></div>
+
+        <div id="previewSolicitacao" class="preview-texto"></div>
+
+        <a id="linkWhatsAuth" href="#" target="_blank" rel="noopener" class="acao btn-whats">
+          📲 ENVIAR RELATÓRIO PRÉVIO NO GRUPO DE WHATSAPP
+        </a>
+
+        <div class="btn-row">
+          <button type="button" class="acao btn-sec" onclick="copiarTexto(SESSAO.textoSolicitacao, 'Relatório prévio copiado!')">
+            📋 COPIAR TEXTO PRÉ-VOO
+          </button>
+          <button type="button" id="btnAutorizarIniciar" class="acao btn-verde" onclick="confirmarAutorizacaoEIniciar()">
+            ▶ AUTORIZADO — INICIAR VOO
+          </button>
+        </div>
+
+        <div style="margin-top:10px;">
+          <label style="font-size:12px;">Atualizar Protocolo SARPAS antes da decolagem (opcional)</label>
+          <input id="sarpasConfirmacao" autocapitalize="characters" placeholder="Se o SARPAS saiu após a solicitação, atualize aqui">
+        </div>
+
+        <div style="margin-top:12px;">
+          <button type="button" id="btnCancelarSol" class="acao btn-vermelho" onclick="cancelarSolicitacao()">
+            ✖ CANCELAR SOLICITAÇÃO (VOO NÃO REALIZADO)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== ETAPA 3: EM VOO (CRONÔMETRO) ==================== -->
+    <div id="etapaEmVoo" style="display:none;">
+      <div id="alertaCatVoo" class="alerta-cat-box excedido" style="display:none; margin-bottom:10px;"></div>
+
+      <div id="boxCronometro" class="painel-box voo">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+          <span id="chipIdVoo" class="id-chip">VOO-...</span>
+          <span id="metaVooResumo" style="font-size:12px; color:#cbd5e1;"></span>
+        </div>
+
+        <div id="labelCronometro" style="font-size:12px; color:#38bdf8; text-transform:uppercase; letter-spacing:1px; margin-top:6px;">
+          Voo em Andamento (Tempo Real)
+        </div>
+        <div id="displayCronometro" class="cronometro-valor">00:00:00</div>
+        <div id="infoPausas" style="font-size:13px; color:#94a3b8;">Pousos / Trocas de bateria em solo: 0</div>
+
+        <div class="btn-row" style="margin-top:14px;">
+          <button type="button" id="btnPausar" class="acao btn-ambar" onclick="alternarPausa()">
+            ⏸ PAUSAR VOO (TROCA BATERIA)
+          </button>
+          <button type="button" id="btnEncerrar" class="acao btn-vermelho" onclick="encerrarCronometro()">
+            ⏹ ENCERRAR MISSÃO
+          </button>
+        </div>
+      </div>
+
+      <!-- Campos pós-voo exibidos após clicar em ENCERRAR MISSÃO (ESCRITA NORMAL) -->
+      <div id="boxEncerramento" class="painel-box" style="display:none; margin-top:14px;">
+        <strong style="color:#38bdf8; font-size:15px;">📝 Fechamento do Logbook Pós-Voo</strong>
+        <div class="form-grid" style="margin-top:12px;">
+          <div class="field">
+            <label>Tempo Real de Voo (HH:MM:SS)</label>
+            <input id="tempoFinalDisplay" readonly>
+          </div>
+
+          <div class="field">
+            <label>Altitude Máxima Registrada</label>
+            <input id="altitudeFinalDisplay" readonly>
+          </div>
+
+          <div class="field">
+            <label>Baterias Utilizadas na Missão *</label>
+            <input id="bateriasUsadas" type="number" inputmode="numeric" min="1" step="1" placeholder="Informe a qtd. (ex: 2)" required>
+          </div>
+
+          <div class="field">
+            <label>Status da Aeronave Pós-Voo *</label>
+            <select id="statusPosVoo"></select>
+          </div>
+
+          <div class="field full-span">
+            <label>Localização Final (opcional — altere se pousou em outro ponto)</label>
+            <input id="localFinal" autocapitalize="sentences" placeholder="Local de pouso (se diferente da decolagem)">
+          </div>
+
+          <div class="field full-span">
+            <label>Intercorrências / Observações Pós-Voo</label>
+            <textarea id="intercorrencias" autocapitalize="sentences" placeholder="Ex: Missão sem alterações, vento moderado, interferência de RF, RTH acionado..."></textarea>
+          </div>
+
+          <div class="field full-span">
+            <button type="button" id="btnSalvarFinal" class="acao btn-verde" onclick="salvarEncerramentoLogbook()">
+              ✔ SALVAR NO LOGBOOK E GERAR RELATÓRIO FINAL
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== ETAPA 4: CONCLUÍDA / RELATÓRIO FINAL ==================== -->
+    <div id="etapaConcluida" style="display:none;">
+      <div class="painel-box" style="border-color:#22c55e;">
+        <div style="text-align:center;">
+          <h3 style="color:#22c55e; margin:0 0 6px 0;">✔ Voo Registrado no Logbook com Sucesso!</h3>
+          <span id="chipIdFinal" class="id-chip">VOO-...</span>
+        </div>
+
+        <div id="previewRelatorioFinal" class="preview-texto"></div>
+
+        <a id="linkWhatsFinal" href="#" target="_blank" rel="noopener" class="acao btn-whats">
+          📲 ENVIAR RELATÓRIO FINAL NO WHATSAPP
+        </a>
+
+        <div class="btn-row">
+          <button type="button" class="acao btn-sec" onclick="copiarTexto(ULTIMO_RELATORIO_FINAL, 'Relatório final copiado!')">
+            📋 COPIAR RELATÓRIO FINAL
+          </button>
+          <button type="button" class="acao btn-azul" onclick="iniciarNovaMissao()">
+            ➕ INICIAR NOVA MISSÃO
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="msg" class="msg"></div>
+
+    <div class="hist-wrap">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:12px; color:#94a3b8; font-weight:700; text-transform:uppercase;">📒 Últimos Registros do Logbook</span>
+        <button type="button" style="width:auto; min-height:30px; padding:4px 10px; font-size:12px; background:#0f172a; color:#38bdf8; cursor:pointer;" onclick="carregarDadosIniciais()">↻ Atualizar</button>
+      </div>
+      <div id="listaHistorico" style="margin-top:6px; color:#64748b; font-size:12px;">Carregando registros...</div>
+    </div>
+  </div>
+
+  <script>
+    // ========================================================================
+    // 0. CONFIGURAÇÃO DO PWA (CONFIRA SE A URL /exec É A SUA IMPLANTAÇÃO ATIVA)
+    // ========================================================================
+    var APP_CONFIG = {
+      API_URL: "https://script.google.com/macros/s/AKfycby4sqz3uatA1JY3bLx1XNN06uGIGXZE8sLFupV3N2RfcohArmHfxaFgWjh19sLCyKGV/exec",
+      API_TOKEN: "SDSPE-RPA-2026",
+
+      NOME_INSTITUICAO: "SDS-PE",
+      TITULO_APP: "Logbook RPA — Controle e Autorização de Voo",
+      WHATSAPP_AUTORIZACAO_FIXO: "",
+      WHATSAPP_RELATORIO_FIXO: "",
+
+      LIMITE_ALTITUDE_ABERTA_FT: 400,
+      LIMITE_ALTITUDE_ABERTA_M: 120,
+      LIMITE_RAIO_ABERTA_M: 300,
+
+      ORGAOS: [
+        "PMPE", "PCPE", "BMPE", "GGPOC", "GTA", "CORREG",
+        "GGCIODS", "GGCIIDS", "GGTI", "ASCOM", "SDS", "OUTRO"
+      ],
+
+      MODELOS: [
+        "DJI AVATA", "MAVIC AIR", "MAVIC 2", "MAVIC 2 ENTERPRISE",
+        "MAVIC 3", "MAVIC 3 ENTERPRISE", "MAVIC 3T", "MAVIC 3E",
+        "DJI LITO", "LITO X1", "MINI 3", "MINI 2", "MINI 1",
+        "MINI 4K", "MINI 5 PRO", "MATRICE M30T", "MATRICE 400",
+        "MATRICE 350 RTK", "PHANTON", "OUTRO"
+      ],
+
+      FINALIDADES: [
+        "Patrulhamento / Policiamento Ostensivo",
+        "Apoio Tático / Cumprimento de Mandado",
+        "Inteligência / Monitoramento",
+        "Grandes Eventos / Controle de Multidões",
+        "Busca e Salvamento (SAR)",
+        "Defesa Civil / Mapeamento / Vistoria",
+        "Treinamento / Instrução",
+        "Voo de Teste / Manutenção",
+        "Outra Finalidade"
+      ],
+
+      TIPOS_OPERACAO: ["VLOS", "EVLOS", "BVLOS"],
+      PERIODOS: ["DIURNO", "NOTURNO", "CREPÚSCULO"],
+      CLIMAS: [
+        "Céu Claro / Vento Fraco",
+        "Parcialmente Nublado",
+        "Nublado / Vento Moderado",
+        "Vento Forte",
+        "Chuva Leve / Garoa",
+        "Visibilidade Reduzida"
+      ],
+      STATUS_POS_VOO: ["DISPONÍVEL", "EM MANUTENÇÃO", "BLOQUEADA"]
+    };
+
+    var KEY_SESSAO = "rpa_logbook_pwa_sessao_v23";
+    var KEY_PERFIL = "rpa_logbook_pwa_perfil_v23";
+    var KEY_CACHE = "rpa_logbook_pwa_cache_v23";
+
+    var CACHE_AERONAVES = [];
+    var SESSAO = null;
+    var ULTIMO_RELATORIO_FINAL = "";
+    var intervaloTimer = null;
+    var intervaloRelogio = null;
+    var enviando = false;
+    var deferredInstallPrompt = null;
+
+    function obterWhatsBase(numeroFixo) {
+      var limpo = String(numeroFixo || "").replace(/\D/g, "");
+      return limpo
+        ? ("https://api.whatsapp.com/send?phone=" + limpo + "&text=")
+        : "https://api.whatsapp.com/send?text=";
+    }
+
+    var WHATS_AUTH_BASE = obterWhatsBase(APP_CONFIG.WHATSAPP_AUTORIZACAO_FIXO);
+    var WHATS_REL_BASE = obterWhatsBase(APP_CONFIG.WHATSAPP_RELATORIO_FIXO);
+
+    // ========================================================================
+    // 1. CAIXA ALTA EM TEMPO REAL APENAS NA SOLICITAÇÃO (#etapaPreVoo)
+    // ========================================================================
+    function ativarCaixaAltaSolicitacao() {
+      var campos = document.querySelectorAll('#etapaPreVoo input:not([type="number"]), #sarpasConfirmacao');
+      campos.forEach(function(el) {
+        el.setAttribute("autocapitalize", "characters");
+        el.addEventListener("input", function() {
+          if (el.readOnly) return;
+          var upper = el.value.toUpperCase();
+          if (el.value !== upper) {
+            var inicio = el.selectionStart;
+            var fim = el.selectionEnd;
+            el.value = upper;
+            if (typeof inicio === "number" && typeof fim === "number") {
+              try { el.setSelectionRange(inicio, fim); } catch (e) {}
+            }
+          }
+        });
+      });
+    }
+
+    // ========================================================================
+    // 2. CLIENTE HTTP (FETCH JSON PARA GOOGLE APPS SCRIPT SEM PREFLIGHT CORS)
+    // ========================================================================
+    function apiConfigurada() {
+      var url = String(APP_CONFIG.API_URL || "").trim();
+      return url.indexOf("https://script.google.com/") === 0 && url.indexOf("/exec") !== -1;
+    }
+
+    function formatarErroConexao(err) {
+      var msg = (err && err.message) ? err.message : String(err || "Erro desconhecido");
+      if (msg.indexOf("Failed to fetch") !== -1 || msg.indexOf("Load failed") !== -1) {
+        return "Falha de conexão com a planilha (CORS/Permissão). No Apps Script, confira se a implantação está publicada em NOVA VERSÃO (Código.gs v2.3), Executar como 'Eu' e Quem pode acessar 'Qualquer pessoa'.";
+      }
+      return msg;
+    }
+
+    async function chamarApiGet(acao) {
+      if (!apiConfigurada()) {
+        throw new Error("Configure APP_CONFIG.API_URL com a URL /exec no index.html.");
+      }
+      var url = String(APP_CONFIG.API_URL).trim() +
+        "?acao=" + encodeURIComponent(acao || "inicial") +
+        "&token=" + encodeURIComponent(APP_CONFIG.API_TOKEN || "");
+
+      var resp = await fetch(url, {
+        method: "GET",
+        redirect: "follow",
+        credentials: "omit"
+      });
+      if (!resp.ok) throw new Error("Servidor retornou HTTP " + resp.status);
+      return await resp.json();
+    }
+
+    async function chamarApiPost(acao, dados) {
+      if (!apiConfigurada()) {
+        throw new Error("Configure APP_CONFIG.API_URL com a URL /exec no index.html.");
+      }
+      var resp = await fetch(String(APP_CONFIG.API_URL).trim(), {
+        method: "POST",
+        redirect: "follow",
+        credentials: "omit",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          token: APP_CONFIG.API_TOKEN || "",
+          acao: acao,
+          dados: dados || {}
+        })
+      });
+      if (!resp.ok) throw new Error("Servidor retornou HTTP " + resp.status);
+      return await resp.json();
+    }
+
+    // ========================================================================
+    // 3. PWA: SERVICE WORKER, STATUS DE REDE E BOTÃO DE INSTALAÇÃO
+    // ========================================================================
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function() {
+        navigator.serviceWorker.register("./sw.js").catch(function() {});
+      });
+    }
+
+    window.addEventListener("beforeinstallprompt", function(e) {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById("btnInstalarPwa").style.display = "inline-flex";
+    });
+
+    function instalarPwa() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      deferredInstallPrompt.userChoice.finally(function() {
+        deferredInstallPrompt = null;
+        document.getElementById("btnInstalarPwa").style.display = "none";
+      });
+    }
+
+    function atualizarStatusRede() {
+      var el = document.getElementById("pillRede");
+      if (navigator.onLine) {
+        el.className = "pill-rede";
+        el.innerText = "🟢 Online";
+      } else {
+        el.className = "pill-rede off";
+        el.innerText = "🟠 Offline (cronômetro ativo)";
+      }
+    }
+    window.addEventListener("online", atualizarStatusRede);
+    window.addEventListener("offline", atualizarStatusRede);
+
+    // ========================================================================
+    // 4. AUXILIARES DE INTERFACE E CATEGORIA ABERTA
+    // ========================================================================
+    function escHtml(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function popularSelect(id, itens, placeholder) {
+      var el = document.getElementById(id);
+      var html = placeholder ? ('<option value="" disabled selected>' + escHtml(placeholder) + '</option>') : "";
+      html += itens.map(function(i) {
+        return '<option value="' + escHtml(i) + '">' + escHtml(i) + '</option>';
+      }).join("");
+      el.innerHTML = html;
+    }
+
+    function inicializarCamposConfig() {
+      document.getElementById("tituloApp").innerText = APP_CONFIG.TITULO_APP;
+      document.getElementById("subtituloApp").innerText =
+        APP_CONFIG.NOME_INSTITUICAO + " • Categoria Aberta: até " +
+        APP_CONFIG.LIMITE_ALTITUDE_ABERTA_FT + " ft (" + APP_CONFIG.LIMITE_ALTITUDE_ABERTA_M +
+        " m) e Raio " + APP_CONFIG.LIMITE_RAIO_ABERTA_M + " m";
+      document.getElementById("lblAltitude").innerText =
+        "Altitude Máxima (m AGL) * — Limite Cat. Aberta: " +
+        APP_CONFIG.LIMITE_ALTITUDE_ABERTA_FT + " ft (" + APP_CONFIG.LIMITE_ALTITUDE_ABERTA_M + " m)";
+      document.getElementById("lblRaio").innerText =
+        "Raio de Operação (m) — Limite Cat. Aberta: " + APP_CONFIG.LIMITE_RAIO_ABERTA_M + " m";
+
+      popularSelect("modelo", APP_CONFIG.MODELOS, "Selecione o modelo...");
+      popularSelect("orgao", APP_CONFIG.ORGAOS, "Selecione o órgão...");
+      popularSelect("finalidade", APP_CONFIG.FINALIDADES);
+      popularSelect("tipoOperacao", APP_CONFIG.TIPOS_OPERACAO);
+      popularSelect("periodo", APP_CONFIG.PERIODOS);
+      popularSelect("clima", APP_CONFIG.CLIMAS);
+      popularSelect("statusPosVoo", APP_CONFIG.STATUS_POS_VOO);
+
+      if (!apiConfigurada()) {
+        document.getElementById("bannerApiFaltando").style.display = "block";
+      }
+    }
+
+    function formatarDataHoraBR(dateObj) {
+      var d = dateObj || new Date();
+      return String(d.getDate()).padStart(2, "0") + "/" +
+             String(d.getMonth() + 1).padStart(2, "0") + "/" +
+             d.getFullYear() + " " +
+             String(d.getHours()).padStart(2, "0") + ":" +
+             String(d.getMinutes()).padStart(2, "0") + ":" +
+             String(d.getSeconds()).padStart(2, "0");
+    }
+
+    function formatarSegundos(totalSeg) {
+      var seg = Math.max(0, Math.floor(totalSeg || 0));
+      return String(Math.floor(seg / 3600)).padStart(2, "0") + ":" +
+             String(Math.floor((seg % 3600) / 60)).padStart(2, "0") + ":" +
+             String(seg % 60).padStart(2, "0");
+    }
+
+    function setMsg(texto) {
+      document.getElementById("msg").innerText = texto || "";
+    }
+
+    function atualizarStepper(passo) {
+      for (var i = 1; i <= 4; i++) {
+        var el = document.getElementById("st" + i);
+        if (i < passo) el.className = "step feito";
+        else if (i === passo) el.className = "step ativo";
+        else el.className = "step";
+      }
+    }
+
+    function mostrarEtapa(nome) {
+      document.getElementById("etapaPreVoo").style.display = nome === "PRE" ? "block" : "none";
+      document.getElementById("etapaAutorizacao").style.display = nome === "AUTH" ? "block" : "none";
+      document.getElementById("etapaEmVoo").style.display = nome === "VOO" ? "block" : "none";
+      document.getElementById("etapaConcluida").style.display = nome === "FIM" ? "block" : "none";
+
+      if (nome === "PRE") atualizarStepper(1);
+      else if (nome === "AUTH") atualizarStepper(2);
+      else if (nome === "VOO") atualizarStepper(3);
+      else if (nome === "FIM") atualizarStepper(4);
+    }
+
+    function toggleOutroModelo() {
+      var ehOutro = document.getElementById("modelo").value === "OUTRO";
+      document.getElementById("wrapOutroModelo").style.display = ehOutro ? "flex" : "none";
+    }
+
+    function avaliarLimitesCategoriaAberta(altVal, raioVal) {
+      var alt = Number(String(altVal || "").trim().replace(",", "."));
+      var raio = Number(String(raioVal || "").trim().replace(",", "."));
+      var temAlt = !isNaN(alt) && alt > 0;
+      var temRaio = !isNaN(raio) && raio > 0;
+      var altFt = temAlt ? Math.round(alt / 0.3048) : 0;
+
+      var excedeuAlt = temAlt && alt > APP_CONFIG.LIMITE_ALTITUDE_ABERTA_M;
+      var excedeuRaio = temRaio && raio > APP_CONFIG.LIMITE_RAIO_ABERTA_M;
+      var excedeu = excedeuAlt || excedeuRaio;
+
+      var itens = [];
+      if (excedeuAlt) {
+        itens.push("Altitude de " + alt + " m (" + altFt + " ft) ultrapassa o teto de " +
+          APP_CONFIG.LIMITE_ALTITUDE_ABERTA_FT + " ft (" + APP_CONFIG.LIMITE_ALTITUDE_ABERTA_M + " m)");
+      }
+      if (excedeuRaio) {
+        itens.push("Raio de " + raio + " m ultrapassa o limite horizontal de " + APP_CONFIG.LIMITE_RAIO_ABERTA_M + " m");
+      }
+
+      var textoBanner = "";
+      var textoWhats = "";
+
+      if (excedeu) {
+        textoBanner =
+          "⚠️ ALERTA DE CATEGORIA ABERTA EXCEDIDA: " + itens.join(" e ") + ". " +
+          "Operação enquadrada fora da Categoria Aberta (exige autorização SARPAS/DECEA específica).";
+        textoWhats =
+          "⚠️ *ALERTA CATEGORIA ABERTA:* " + itens.join(" | ") +
+          " — Operação fora da Categoria Aberta (requer autorização SARPAS/DECEA).";
+      } else if (temAlt || temRaio) {
+        var partesOk = [];
+        if (temAlt) partesOk.push("Altitude " + alt + " m (≈ " + altFt + " ft / máx " + APP_CONFIG.LIMITE_ALTITUDE_ABERTA_FT + " ft)");
+        if (temRaio) partesOk.push("Raio " + raio + " m (máx " + APP_CONFIG.LIMITE_RAIO_ABERTA_M + " m)");
+        textoBanner = "✅ Dentro dos limites da Categoria Aberta: " + partesOk.join(" • ") + ".";
+      }
+
+      return {
+        excedeu: excedeu,
+        excedeuAlt: excedeuAlt,
+        excedeuRaio: excedeuRaio,
+        altFt: altFt,
+        textoBanner: textoBanner,
+        textoWhats: textoWhats
+      };
+    }
+
+    function atualizarAlertaCategoriaAberta() {
+      var inpAlt = document.getElementById("altitudeMax");
+      var inpRaio = document.getElementById("raioOp");
+      var box = document.getElementById("boxAlertaCategoriaPre");
+      var av = avaliarLimitesCategoriaAberta(inpAlt.value, inpRaio.value);
+
+      inpAlt.classList.toggle("input-alerta", av.excedeuAlt);
+      inpRaio.classList.toggle("input-alerta", av.excedeuRaio);
+
+      if (av.excedeu) {
+        box.className = "alerta-cat-box excedido";
+        box.innerText = av.textoBanner;
+      } else if (av.textoBanner) {
+        box.className = "alerta-cat-box ok";
+        box.innerText = av.textoBanner;
+      } else {
+        box.className = "alerta-cat-box";
+        box.innerHTML =
+          "ℹ️ Categoria Aberta: limite de <strong>" + APP_CONFIG.LIMITE_ALTITUDE_ABERTA_FT + " ft (" +
+          APP_CONFIG.LIMITE_ALTITUDE_ABERTA_M + " m AGL)</strong> de altitude e <strong>" +
+          APP_CONFIG.LIMITE_RAIO_ABERTA_M + " m</strong> de raio. Informe os parâmetros acima para verificação automática.";
+      }
+    }
+
+    // ========================================================================
+    // 5. PERSISTÊNCIA LOCAL, AUTOCOMPLETE E DADOS INICIAIS
+    // ========================================================================
+    function salvarPerfilLocal() {
+      localStorage.setItem(KEY_PERFIL, JSON.stringify({
+        piloto: document.getElementById("piloto").value.trim().toUpperCase(),
+        orgao: document.getElementById("orgao").value,
+        unidade: document.getElementById("unidade").value.trim().toUpperCase(),
+        prefixo: document.getElementById("prefixo").value.trim().toUpperCase(),
+        modelo: document.getElementById("modelo").value,
+        outroModelo: document.getElementById("outroModelo").value.trim().toUpperCase()
+      }));
+    }
+
+    function restaurarPerfilLocal() {
+      var params = new URLSearchParams(window.location.search);
+      var prefUrl = (params.get("prefixo") || "").trim().toUpperCase().replace(/[^A-Z0-9\- ]/g, "");
+      if (prefUrl) document.getElementById("prefixo").value = prefUrl;
+
+      var salvo = localStorage.getItem(KEY_PERFIL);
+      if (!salvo) return;
+      try {
+        var p = JSON.parse(salvo);
+        if (p.piloto) document.getElementById("piloto").value = p.piloto.toUpperCase();
+        if (p.orgao) document.getElementById("orgao").value = p.orgao;
+        if (p.unidade !== undefined) document.getElementById("unidade").value = String(p.unidade).toUpperCase();
+        if (!document.getElementById("prefixo").value && p.prefixo) {
+          document.getElementById("prefixo").value = p.prefixo.toUpperCase();
+        }
+        if (p.modelo) {
+          document.getElementById("modelo").value = p.modelo;
+          if (p.outroModelo) document.getElementById("outroModelo").value = p.outroModelo.toUpperCase();
+          toggleOutroModelo();
+        }
+      } catch (e) {}
+    }
+
+    function salvarSessaoLocal() {
+      if (!SESSAO) localStorage.removeItem(KEY_SESSAO);
+      else localStorage.setItem(KEY_SESSAO, JSON.stringify(SESSAO));
+    }
+
+    function aoAlterarPrefixo() {
+      var pref = document.getElementById("prefixo").value.trim().toUpperCase();
+      var item = CACHE_AERONAVES.find(function(a) { return a.prefixo === pref; });
+      if (!item) return;
+
+      var orgaoAntes = document.getElementById("orgao").value;
+      if (item.orgao) document.getElementById("orgao").value = item.orgao;
+
+      if (item.unidade) {
+        document.getElementById("unidade").value = item.unidade.toUpperCase();
+      } else if (item.orgao && orgaoAntes && item.orgao !== orgaoAntes) {
+        document.getElementById("unidade").value = "";
+      }
+
+      if (item.modelo) {
+        var selMod = document.getElementById("modelo");
+        var achou = false;
+        for (var i = 0; i < selMod.options.length; i++) {
+          if (selMod.options[i].value === item.modelo) { achou = true; break; }
+        }
+        if (achou) {
+          selMod.value = item.modelo;
+          document.getElementById("outroModelo").value = "";
+        } else {
+          selMod.value = "OUTRO";
+          document.getElementById("outroModelo").value = item.modelo.toUpperCase();
+        }
+        toggleOutroModelo();
+      }
+    }
+
+    function renderizarDadosIniciais(res) {
+      if (!res || !res.ok) return;
+      CACHE_AERONAVES = res.aeronaves || [];
+      var dl = document.getElementById("listaPrefixos");
+      dl.innerHTML = CACHE_AERONAVES.map(function(a) {
+        var orgUn = a.orgao + (a.unidade ? "/" + a.unidade : "");
+        return '<option value="' + escHtml(a.prefixo) + '">' + escHtml(a.modelo + " (" + orgUn + ")") + '</option>';
+      }).join("");
+
+      var hist = res.ultimosVoos || [];
+      var boxH = document.getElementById("listaHistorico");
+      if (!hist.length) {
+        boxH.innerHTML = "Nenhum voo registrado ainda neste Logbook.";
+      } else {
+        boxH.innerHTML = hist.map(function(v) {
+          var flagCat = (v.alertaCat && v.alertaCat.indexOf("EXCEDEU") === 0) ? " ⚠️" : "";
+          var orgUnTxt = v.orgao + (v.unidade ? "/" + v.unidade : "");
+          return '<div class="hist-item">' +
+            '<div><strong>' + escHtml(v.idVoo) + '</strong> • ' + escHtml(v.prefixo) + ' (' + escHtml(orgUnTxt) + ' — ' + escHtml(v.operacao) + ')' + flagCat + '</div>' +
+            '<div><span class="tag-st">' + escHtml(v.status) + '</span> • ' + escHtml(v.tempoVoo) + ' • Alt ' + escHtml(v.altitude) + 'm</div>' +
+          '</div>';
+        }).join("");
+      }
+      aoAlterarPrefixo();
+    }
+
+    async function carregarDadosIniciais() {
+      var cacheStr = localStorage.getItem(KEY_CACHE);
+      if (cacheStr) {
+        try { renderizarDadosIniciais(JSON.parse(cacheStr)); } catch (e) {}
+      }
+
+      if (!apiConfigurada()) {
+        document.getElementById("listaHistorico").innerText = "Configure a URL /exec da API no index.html para carregar a planilha.";
+        return;
+      }
+
+      try {
+        var res = await chamarApiGet("inicial");
+        if (res && res.ok) {
+          localStorage.setItem(KEY_CACHE, JSON.stringify(res));
+          renderizarDadosIniciais(res);
+        } else if (res && res.mensagem) {
+          setMsg(res.mensagem);
+        }
+      } catch (err) {
+        if (!cacheStr) {
+          document.getElementById("listaHistorico").innerText = formatarErroConexao(err);
+        }
+      }
+    }
+
+    // ========================================================================
+    // 6. GPS E COMPOSIÇÃO DOS RELATÓRIOS WHATSAPP
+    // ========================================================================
+    function obterPosicaoAtual() {
+      return new Promise(function(resolve, reject) {
+        if (!navigator.geolocation) {
+          reject(new Error("GPS não suportado neste navegador."));
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          function(pos) { resolve(pos.coords.latitude.toFixed(6) + ", " + pos.coords.longitude.toFixed(6)); },
+          function() {
+            navigator.geolocation.getCurrentPosition(
+              function(pos2) { resolve(pos2.coords.latitude.toFixed(6) + ", " + pos2.coords.longitude.toFixed(6)); },
+              function(err2) {
+                reject(new Error(err2.code === 1
+                  ? "GPS bloqueado pelo navegador. Libere a permissão de localização ou use 🗺️ Maps."
+                  : "Sinal GPS indisponível. Digite o local ou use 🗺️ Maps."));
+              },
+              { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 }
+            );
+          },
+          { enableHighAccuracy: true, timeout: 6000, maximumAge: 0 }
+        );
+      });
+    }
+
+    function capturarGps() {
+      var btn = document.getElementById("btnGps");
+      var inp = document.getElementById("localizacao");
+      btn.disabled = true;
+      btn.innerText = "⏳";
+      setMsg("Capturando coordenadas GPS...");
+      obterPosicaoAtual()
+        .then(function(coord) {
+          var atual = inp.value.trim().toUpperCase();
+          if (atual && atual.indexOf(coord) === -1) inp.value = atual + " (" + coord + ")";
+          else if (!atual) inp.value = coord;
+          setMsg("GPS capturado: " + coord);
+        })
+        .catch(function(err) { setMsg(err.message); })
+        .finally(function() { btn.disabled = false; btn.innerText = "📍 GPS"; });
+    }
+
+    function formatarOrgaoUnidade(s) {
+      return s.orgao + (s.unidade ? " / " + s.unidade : "");
+    }
+
+    function montarLinhaOrgaoWhats(s) {
+      return s.unidade
+        ? ("🏛️ *Órgão / Unidade:* " + s.orgao + " / " + s.unidade)
+        : ("🏛️ *Órgão:* " + s.orgao);
+    }
+
+    function montarTextoSolicitacaoWhats(s) {
+      var altFt = s.altitudeFt || Math.round(Number(s.altitudeMaxM) / 0.3048);
+      var linhas = [
+        "📋 *SOLICITAÇÃO DE AUTORIZAÇÃO DE VOO RPA*",
+        "━━━━━━━━━━━━━━━━━━━━",
+        "🆔 *ID Logbook:* " + s.idVoo,
+        "📌 *Operação:* " + s.operacao,
+        "🎯 *Finalidade:* " + s.finalidade,
+        montarLinhaOrgaoWhats(s),
+        "✈️ *Prefixo (SISANT):* " + s.prefixo,
+        "🛸 *Modelo:* " + s.modelo,
+        "📄 *Protocolo SARPAS:* " + s.sarpas,
+        "👨‍✈️ *Piloto:* " + s.piloto
+      ];
+      if (s.observador) linhas.push("👀 *Observador:* " + s.observador);
+      linhas.push("📍 *Local / Coord.:* " + s.localizacao);
+      linhas.push("🧭 *Tipo / Período:* " + s.tipoOperacao + " | " + s.periodo);
+      if (s.clima) linhas.push("🌤️ *Meteorologia:* " + s.clima);
+      linhas.push("📏 *Altitude Máxima:* " + s.altitudeMaxM + " m AGL (" + altFt + " ft)");
+      if (s.raioOperacaoM) linhas.push("⭕ *Raio de Operação:* " + s.raioOperacaoM + " m");
+      if (s.duracaoEstimadaMin) linhas.push("⏳ *Duração Estimada:* " + s.duracaoEstimadaMin + " min");
+      if (s.alertaCategoria && s.alertaCategoria.excedeu) {
+        linhas.push(s.alertaCategoria.textoWhats);
+      }
+      linhas.push("🕒 *Solicitado em:* " + s.dataSolicitacao);
+      linhas.push("━━━━━━━━━━━━━━━━━━━━");
+      linhas.push("❓ *Aguardando autorização para decolagem.*");
+      return linhas.join("\n");
+    }
+
+    function montarTextoRelatorioFinalWhats(s, dadosFim) {
+      var altFt = s.altitudeFt || Math.round(Number(s.altitudeMaxM) / 0.3048);
+      var linhas = [
+        "🚁 *RELATÓRIO FINAL DE VOO — LOGBOOK RPA*",
+        "━━━━━━━━━━━━━━━━━━━━",
+        "🆔 *ID Logbook:* " + s.idVoo,
+        "📌 *Operação:* " + s.operacao,
+        "🎯 *Finalidade:* " + s.finalidade,
+        montarLinhaOrgaoWhats(s),
+        "✈️ *Prefixo (SISANT):* " + s.prefixo + " (" + s.modelo + ")",
+        "📄 *Protocolo SARPAS:* " + s.sarpas,
+        "👨‍✈️ *Piloto:* " + s.piloto
+      ];
+      if (s.observador) linhas.push("👀 *Observador:* " + s.observador);
+      linhas.push("📍 *Local:* " + dadosFim.localizacao);
+      linhas.push("📏 *Altitude Máxima:* " + s.altitudeMaxM + " m AGL (" + altFt + " ft)");
+      if (s.raioOperacaoM) linhas.push("⭕ *Raio Planejado:* " + s.raioOperacaoM + " m");
+      if (s.alertaCategoria && s.alertaCategoria.excedeu) {
+        linhas.push(s.alertaCategoria.textoWhats);
+      }
+      linhas.push("🕒 *Decolagem:* " + s.dataHoraDecolagem);
+      linhas.push("🏁 *Pouso Final:* " + dadosFim.dataHoraPouso);
+      linhas.push("⏱️ *Tempo Real de Voo:* " + dadosFim.tempoRealVoo);
+      linhas.push("🔄 *Pousos / Pausas em Solo:* " + s.qtdPausas + " (Sorties: " + (s.qtdPausas + 1) + ")");
+      linhas.push("🔋 *Baterias Usadas:* " + dadosFim.bateriasUsadas);
+      linhas.push("⚙️ *Status Pós-Voo:* " + dadosFim.statusPosVoo);
+      if (dadosFim.intercorrencias) linhas.push("📝 *Intercorrências / Obs.:* " + dadosFim.intercorrencias);
+      return linhas.join("\n");
+    }
+
+    // ========================================================================
+    // 7. FLUXO DAS 4 ETAPAS DO LOGBOOK
+    // ========================================================================
+    async function enviarSolicitacaoAutorizacao() {
+      var prefixo = document.getElementById("prefixo").value.trim().toUpperCase();
+      var modeloSel = document.getElementById("modelo").value;
+      var outroMod = document.getElementById("outroModelo").value.trim().toUpperCase();
+      var modeloFinal = (modeloSel === "OUTRO" && outroMod) ? outroMod : modeloSel;
+      var orgao = document.getElementById("orgao").value;
+      var unidade = document.getElementById("unidade").value.trim().toUpperCase();
+      var piloto = document.getElementById("piloto").value.trim().toUpperCase();
+      var observador = document.getElementById("observador").value.trim().toUpperCase();
+      var sarpas = document.getElementById("sarpas").value.trim().toUpperCase();
+      var operacao = document.getElementById("operacao").value.trim().toUpperCase();
+      var finalidade = document.getElementById("finalidade").value;
+      var localizacao = document.getElementById("localizacao").value.trim().toUpperCase();
+      var altStr = document.getElementById("altitudeMax").value.trim().replace(",", ".");
+      var altNum = Number(altStr);
+      var raioStr = document.getElementById("raioOp").value.trim();
+
+      if (!prefixo || !modeloFinal || !orgao || !piloto || !sarpas || !operacao || !altStr || isNaN(altNum) || altNum <= 0) {
+        setMsg("Preencha Prefixo, Modelo, Órgão, Piloto, SARPAS, Operação e Altitude Máxima (m) válida.");
+        return;
+      }
+
+      var avCat = avaliarLimitesCategoriaAberta(altNum, raioStr);
+      if (avCat.excedeu) {
+        var prosseguirAlerta = confirm(
+          avCat.textoBanner + "\n\nDeseja prosseguir com a solicitação de autorização e registrar o alerta no Logbook?"
+        );
+        if (!prosseguirAlerta) return;
+      }
+
+      var btn = document.getElementById("btnSolicitar");
+      btn.disabled = true;
+
+      try {
+        if (!localizacao) {
+          setMsg("Localização vazia: capturando GPS automaticamente...");
+          localizacao = (await obterPosicaoAtual()).toUpperCase();
+          document.getElementById("localizacao").value = localizacao;
+        }
+
+        salvarPerfilLocal();
+        btn.innerText = "REGISTRANDO SOLICITAÇÃO...";
+        setMsg("Gravando pré-voo na planilha...");
+
+        var payload = {
+          prefixo: prefixo,
+          modelo: modeloSel,
+          outroModelo: outroMod,
+          orgao: orgao,
+          unidade: unidade,
+          piloto: piloto,
+          observador: observador,
+          sarpas: sarpas,
+          operacao: operacao,
+          finalidade: finalidade,
+          localizacao: localizacao,
+          altitudeMaxM: altNum,
+          raioOperacaoM: raioStr,
+          duracaoEstimadaMin: document.getElementById("duracaoEst").value.trim(),
+          tipoOperacao: document.getElementById("tipoOperacao").value,
+          periodo: document.getElementById("periodo").value,
+          clima: document.getElementById("clima").value
+        };
+
+        var res = await chamarApiPost("criarSolicitacaoVoo", payload);
+        if (!res || !res.ok) {
+          setMsg((res && res.mensagem) ? res.mensagem : "Erro ao registrar solicitação.");
+          return;
+        }
+
+        SESSAO = {
+          faseTela: "AUTH",
+          idVoo: res.idVoo,
+          dataSolicitacao: res.dataSolicitacao,
+          prefixo: res.prefixoOficial || prefixo,
+          modelo: modeloFinal,
+          orgao: orgao,
+          unidade: unidade,
+          piloto: piloto,
+          observador: observador,
+          sarpas: sarpas,
+          operacao: operacao,
+          finalidade: finalidade,
+          localizacao: localizacao,
+          altitudeMaxM: altNum,
+          altitudeFt: avCat.altFt,
+          raioOperacaoM: payload.raioOperacaoM,
+          duracaoEstimadaMin: payload.duracaoEstimadaMin,
+          tipoOperacao: payload.tipoOperacao,
+          periodo: payload.periodo,
+          clima: payload.clima,
+          alertaCategoria: avCat,
+          inicioTimestamp: null,
+          segmentoInicioTimestamp: null,
+          acumuladoMs: 0,
+          pausado: false,
+          qtdPausas: 0,
+          duracaoSegundosFinal: 0,
+          dataHoraDecolagem: ""
+        };
+        SESSAO.textoSolicitacao = montarTextoSolicitacaoWhats(SESSAO);
+        salvarSessaoLocal();
+        abrirTelaAutorizacao();
+        setMsg(res.mensagem);
+        carregarDadosIniciais();
+      } catch (err) {
+        setMsg(formatarErroConexao(err));
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "📋 REGISTRAR E GERAR SOLICITAÇÃO DE AUTORIZAÇÃO";
+      }
+    }
+
+    function aplicarBannerAlertaSessao(elementoId) {
+      var el = document.getElementById(elementoId);
+      if (!el) return;
+      if (SESSAO && SESSAO.alertaCategoria && SESSAO.alertaCategoria.excedeu) {
+        el.innerText = SESSAO.alertaCategoria.textoBanner;
+        el.style.display = "block";
+      } else {
+        el.innerText = "";
+        el.style.display = "none";
+      }
+    }
+
+    function abrirTelaAutorizacao() {
+      document.getElementById("chipIdAuth").innerText = SESSAO.idVoo;
+      aplicarBannerAlertaSessao("alertaCatAuth");
+      document.getElementById("previewSolicitacao").innerText = SESSAO.textoSolicitacao.split("*").join("");
+      document.getElementById("linkWhatsAuth").href = WHATS_AUTH_BASE + encodeURIComponent(SESSAO.textoSolicitacao);
+      document.getElementById("sarpasConfirmacao").value = SESSAO.sarpas || "";
+      mostrarEtapa("AUTH");
+    }
+
+    async function confirmarAutorizacaoEIniciar() {
+      if (!SESSAO) return;
+      var novoSarpas = document.getElementById("sarpasConfirmacao").value.trim().toUpperCase();
+      if (novoSarpas) SESSAO.sarpas = novoSarpas;
+
+      var btn = document.getElementById("btnAutorizarIniciar");
+      btn.disabled = true;
+      btn.innerText = "CONFIRMANDO DECOLAGEM...";
+      setMsg("Atualizando Logbook para EM VOO...");
+
+      var agoraTs = Date.now();
+      try {
+        var res = await chamarApiPost("iniciarVooAutorizado", {
+          idVoo: SESSAO.idVoo,
+          sarpas: SESSAO.sarpas,
+          inicioTimestamp: agoraTs
+        });
+        if (!res || !res.ok) {
+          setMsg((res && res.mensagem) ? res.mensagem : "Erro ao iniciar voo.");
+          return;
+        }
+        SESSAO.faseTela = "VOO";
+        SESSAO.inicioTimestamp = agoraTs;
+        SESSAO.segmentoInicioTimestamp = agoraTs;
+        SESSAO.acumuladoMs = 0;
+        SESSAO.pausado = false;
+        SESSAO.qtdPausas = 0;
+        SESSAO.dataHoraDecolagem = res.dataHoraDecolagem || formatarDataHoraBR(new Date(agoraTs));
+        salvarSessaoLocal();
+        abrirTelaEmVoo();
+        setMsg(res.mensagem);
+        carregarDadosIniciais();
+      } catch (err) {
+        setMsg(formatarErroConexao(err));
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "▶ AUTORIZADO — INICIAR VOO";
+      }
+    }
+
+    async function cancelarSolicitacao() {
+      if (!SESSAO) return;
+      var motivo = prompt("Informe o motivo do cancelamento da solicitação:", "Autorização negada / Condição meteorológica");
+      if (motivo === null) return;
+
+      var btn = document.getElementById("btnCancelarSol");
+      btn.disabled = true;
+      setMsg("Cancelando solicitação no Logbook...");
+
+      try {
+        var res = await chamarApiPost("cancelarSolicitacaoVoo", {
+          idVoo: SESSAO.idVoo,
+          motivo: String(motivo).trim()
+        });
+        SESSAO = null;
+        salvarSessaoLocal();
+        mostrarEtapa("PRE");
+        setMsg((res && res.mensagem) ? res.mensagem : "Solicitação cancelada.");
+        carregarDadosIniciais();
+      } catch (err) {
+        setMsg(formatarErroConexao(err));
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function calcularTempoAtivoMs() {
+      if (!SESSAO) return 0;
+      var total = Number(SESSAO.acumuladoMs) || 0;
+      if (!SESSAO.pausado && SESSAO.segmentoInicioTimestamp) {
+        total += Math.max(0, Date.now() - SESSAO.segmentoInicioTimestamp);
+      }
+      return total;
+    }
+
+    function atualizarDisplayCronometro() {
+      if (!SESSAO) return;
+      document.getElementById("displayCronometro").innerText = formatarSegundos(Math.floor(calcularTempoAtivoMs() / 1000));
+    }
+
+    function atualizarVisualCronometro() {
+      var box = document.getElementById("boxCronometro");
+      var disp = document.getElementById("displayCronometro");
+      var lbl = document.getElementById("labelCronometro");
+      var btnP = document.getElementById("btnPausar");
+
+      document.getElementById("infoPausas").innerText =
+        "Pousos / Trocas de bateria em solo: " + SESSAO.qtdPausas + " | Sorties: " + (SESSAO.qtdPausas + 1);
+
+      if (SESSAO.faseTela === "ENCERRANDO") {
+        box.className = "painel-box voo";
+        disp.style.color = "#fbbf24";
+        lbl.innerText = "Tempo Real de Voo Finalizado";
+        document.getElementById("btnPausar").style.display = "none";
+        document.getElementById("btnEncerrar").style.display = "none";
+        document.getElementById("boxEncerramento").style.display = "block";
+      } else if (SESSAO.pausado) {
+        box.className = "painel-box pausado";
+        disp.style.color = "#fbbf24";
+        lbl.innerText = "Voo Pausado (Em Solo / Troca de Bateria)";
+        btnP.style.display = "inline-flex";
+        document.getElementById("btnEncerrar").style.display = "inline-flex";
+        btnP.innerText = "▶ RETOMAR VOO";
+        btnP.className = "acao btn-verde";
+        document.getElementById("boxEncerramento").style.display = "none";
+      } else {
+        box.className = "painel-box voo";
+        disp.style.color = "#22c55e";
+        lbl.innerText = "Voo em Andamento (Tempo Real)";
+        btnP.style.display = "inline-flex";
+        document.getElementById("btnEncerrar").style.display = "inline-flex";
+        btnP.innerText = "⏸ PAUSAR VOO (TROCA BATERIA)";
+        btnP.className = "acao btn-ambar";
+        document.getElementById("boxEncerramento").style.display = "none";
+      }
+      atualizarDisplayCronometro();
+    }
+
+    function abrirTelaEmVoo() {
+      var altFt = SESSAO.altitudeFt || Math.round(Number(SESSAO.altitudeMaxM) / 0.3048);
+      document.getElementById("chipIdVoo").innerText = SESSAO.idVoo;
+      document.getElementById("metaVooResumo").innerText =
+        SESSAO.prefixo + " • " + formatarOrgaoUnidade(SESSAO) +
+        " • Alt: " + SESSAO.altitudeMaxM + "m (" + altFt + "ft)" +
+        (SESSAO.raioOperacaoM ? " • Raio: " + SESSAO.raioOperacaoM + "m" : "");
+      aplicarBannerAlertaSessao("alertaCatVoo");
+      mostrarEtapa("VOO");
+      atualizarVisualCronometro();
+
+      if (SESSAO.faseTela === "ENCERRANDO") {
+        preencherCamposEncerramento();
+      } else {
+        if (intervaloTimer) clearInterval(intervaloTimer);
+        if (!SESSAO.pausado) {
+          intervaloTimer = setInterval(atualizarDisplayCronometro, 1000);
+        }
+      }
+    }
+
+    function alternarPausa() {
+      if (!SESSAO || SESSAO.faseTela !== "VOO") return;
+      if (!SESSAO.pausado) {
+        if (SESSAO.segmentoInicioTimestamp) {
+          SESSAO.acumuladoMs += Math.max(0, Date.now() - SESSAO.segmentoInicioTimestamp);
+        }
+        SESSAO.segmentoInicioTimestamp = null;
+        SESSAO.pausado = true;
+        SESSAO.qtdPausas++;
+        if (intervaloTimer) { clearInterval(intervaloTimer); intervaloTimer = null; }
+        salvarSessaoLocal();
+        atualizarVisualCronometro();
+        setMsg("Voo pausado (" + SESSAO.qtdPausas + "ª pausa). Tempo em solo não será contabilizado.");
+      } else {
+        SESSAO.segmentoInicioTimestamp = Date.now();
+        SESSAO.pausado = false;
+        salvarSessaoLocal();
+        atualizarVisualCronometro();
+        if (intervaloTimer) clearInterval(intervaloTimer);
+        intervaloTimer = setInterval(atualizarDisplayCronometro, 1000);
+        setMsg("Voo retomado! Contabilizando tempo real de voo.");
+      }
+    }
+
+    function preencherCamposEncerramento() {
+      var altFt = SESSAO.altitudeFt || Math.round(Number(SESSAO.altitudeMaxM) / 0.3048);
+      var tempoExato = formatarSegundos(SESSAO.duracaoSegundosFinal);
+      document.getElementById("displayCronometro").innerText = tempoExato;
+      document.getElementById("tempoFinalDisplay").value = tempoExato;
+      document.getElementById("altitudeFinalDisplay").value = SESSAO.altitudeMaxM + " m (" + altFt + " ft)";
+      var inpBat = document.getElementById("bateriasUsadas");
+      inpBat.value = "";
+      document.getElementById("localFinal").value = SESSAO.localizacao || "";
+      document.getElementById("intercorrencias").value = "";
+      inpBat.focus();
+    }
+
+    function encerrarCronometro() {
+      if (!SESSAO) return;
+      if (!SESSAO.pausado && SESSAO.segmentoInicioTimestamp) {
+        SESSAO.acumuladoMs += Math.max(0, Date.now() - SESSAO.segmentoInicioTimestamp);
+      }
+      SESSAO.segmentoInicioTimestamp = null;
+      SESSAO.pausado = true;
+      SESSAO.faseTela = "ENCERRANDO";
+      SESSAO.duracaoSegundosFinal = Math.max(1, Math.round(SESSAO.acumuladoMs / 1000));
+
+      if (intervaloTimer) { clearInterval(intervaloTimer); intervaloTimer = null; }
+      salvarSessaoLocal();
+      atualizarVisualCronometro();
+      preencherCamposEncerramento();
+      setMsg("Tempo real de voo travado. Preencha a quantidade de baterias utilizadas, confirme o status pós-voo e salve o Logbook.");
+    }
+
+    async function salvarEncerramentoLogbook() {
+      if (enviando || !SESSAO) return;
+      var inpBat = document.getElementById("bateriasUsadas");
+      var batStr = inpBat.value.trim();
+      var baterias = Number(batStr);
+      if (!batStr || isNaN(baterias) || !Number.isInteger(baterias) || baterias < 1) {
+        setMsg("Preencha manualmente a quantidade de baterias utilizadas na missão (número inteiro, mínimo 1).");
+        inpBat.focus();
+        return;
+      }
+
+      enviando = true;
+      var btn = document.getElementById("btnSalvarFinal");
+      btn.disabled = true;
+      btn.innerText = "SALVANDO NO LOGBOOK...";
+      setMsg("Gravando encerramento na planilha...");
+
+      var statusPos = document.getElementById("statusPosVoo").value;
+      var localFinal = document.getElementById("localFinal").value.trim() || SESSAO.localizacao;
+      var intercorrencias = document.getElementById("intercorrencias").value.trim() || "Sem alterações";
+
+      try {
+        var res = await chamarApiPost("encerrarVooLogbook", {
+          idVoo: SESSAO.idVoo,
+          duracaoSegundos: SESSAO.duracaoSegundosFinal,
+          qtdPausas: SESSAO.qtdPausas,
+          bateriasUsadas: baterias,
+          statusPosVoo: statusPos,
+          localizacao: localFinal,
+          intercorrencias: intercorrencias
+        });
+
+        if (!res || !res.ok) {
+          setMsg((res && res.mensagem) ? res.mensagem : "Erro ao encerrar voo.");
+          return;
+        }
+
+        var dadosFim = {
+          dataHoraPouso: res.dataHoraPouso || formatarDataHoraBR(new Date()),
+          tempoRealVoo: res.tempoRealVoo || formatarSegundos(SESSAO.duracaoSegundosFinal),
+          bateriasUsadas: baterias,
+          statusPosVoo: statusPos,
+          localizacao: localFinal,
+          intercorrencias: intercorrencias
+        };
+
+        ULTIMO_RELATORIO_FINAL = montarTextoRelatorioFinalWhats(SESSAO, dadosFim);
+
+        document.getElementById("chipIdFinal").innerText = SESSAO.idVoo;
+        document.getElementById("previewRelatorioFinal").innerText = ULTIMO_RELATORIO_FINAL.split("*").join("");
+        document.getElementById("linkWhatsFinal").href = WHATS_REL_BASE + encodeURIComponent(ULTIMO_RELATORIO_FINAL);
+
+        SESSAO = null;
+        salvarSessaoLocal();
+        mostrarEtapa("FIM");
+        setMsg(res.mensagem);
+        carregarDadosIniciais();
+      } catch (err) {
+        setMsg(formatarErroConexao(err) + " O tempo ficou salvo — tente salvar novamente assim que corrigir.");
+      } finally {
+        enviando = false;
+        btn.disabled = false;
+        btn.innerText = "✔ SALVAR NO LOGBOOK E GERAR RELATÓRIO FINAL";
+      }
+    }
+
+    function iniciarNovaMissao() {
+      document.getElementById("sarpas").value = "";
+      document.getElementById("operacao").value = "";
+      document.getElementById("localizacao").value = "";
+      document.getElementById("altitudeMax").value = "";
+      document.getElementById("raioOp").value = "";
+      document.getElementById("duracaoEst").value = "";
+      atualizarAlertaCategoriaAberta();
+      mostrarEtapa("PRE");
+      setMsg("Pronto para nova solicitação de voo.");
+    }
+
+    function copiarTexto(texto, feedback) {
+      if (!texto) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(texto)
+          .then(function() { setMsg(feedback); })
+          .catch(function() { setMsg("Selecione e copie o texto acima manualmente."); });
+      } else {
+        setMsg("Selecione e copie o texto acima manualmente.");
+      }
+    }
+
+    window.onload = function() {
+      atualizarStatusRede();
+      inicializarCamposConfig();
+      ativarCaixaAltaSolicitacao();
+
+      document.getElementById("displayRelogio").innerText = formatarDataHoraBR(new Date());
+      intervaloRelogio = setInterval(function() {
+        document.getElementById("displayRelogio").innerText = formatarDataHoraBR(new Date());
+      }, 1000);
+
+      restaurarPerfilLocal();
+      atualizarAlertaCategoriaAberta();
+      carregarDadosIniciais();
+
+      var salvo = localStorage.getItem(KEY_SESSAO);
+      if (salvo) {
+        try {
+          var parsed = JSON.parse(salvo);
+          if (parsed && parsed.idVoo) {
+            SESSAO = parsed;
+            if (SESSAO.faseTela === "AUTH") abrirTelaAutorizacao();
+            else if (SESSAO.faseTela === "VOO" || SESSAO.faseTela === "ENCERRANDO") abrirTelaEmVoo();
+          }
+        } catch (e) {
+          localStorage.removeItem(KEY_SESSAO);
+        }
+      }
+    };
+  </script>
+</body>
+</html>
