@@ -1,4 +1,4 @@
-const CACHE_NAME = "logbook-rpa-v2.6";
+const CACHE_NAME = "logbook-rpa-v2.9";
 const APP_SHELL = [
   "./",
   "./index.html",
