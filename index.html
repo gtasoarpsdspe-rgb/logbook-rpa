@@ -102,6 +102,7 @@
     .btn-azul { background: #0284c7; color: #fff; }
     .btn-verde { background: #16a34a; color: #fff; }
     .btn-whats { background: #25D366; color: #052e16; border-radius: 8px; min-height: 46px; width: 100%; }
+    .btn-whats.enviado { background: #15803d; color: #ecfdf5; border: 1px solid #4ade80; }
     .btn-ambar { background: #d97706; color: #fff; }
     .btn-vermelho { background: #dc2626; color: #fff; }
     .btn-sec { background: #334155; color: #e2e8f0; border: 1px solid #475569; }
@@ -396,7 +397,7 @@
 
         <div id="previewRelatorioFinal" class="preview-texto"></div>
 
-        <a id="linkWhatsFinal" href="#" target="_blank" rel="noopener" class="acao btn-whats">
+        <a id="linkWhatsFinal" href="#" target="_blank" rel="noopener" class="acao btn-whats" onclick="marcarRelatorioWhatsEnviado()">
           📲 ENVIAR RELATÓRIO FINAL NO WHATSAPP
         </a>
 
@@ -408,6 +409,27 @@
             ➕ INICIAR NOVA MISSÃO
           </button>
         </div>
+
+        <div style="margin-top:10px;">
+          <button type="button" id="btnFecharApp" class="acao btn-vermelho" onclick="fecharAplicativo()">
+            ✖ FECHAR APLICATIVO
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TELA DE ENCERRAMENTO SEGURO (FALLBACK MOBILE) ==================== -->
+    <div id="etapaFechada" style="display:none;">
+      <div class="painel-box" style="border-color:#38bdf8; text-align:center; padding:26px 18px;">
+        <div style="font-size:40px; margin-bottom:8px;">✅</div>
+        <h3 style="color:#38bdf8; margin:0 0 8px 0;">Missão Encerrada com Segurança</h3>
+        <p style="font-size:13.5px; color:#cbd5e1; line-height:1.5; margin:0 0 18px 0;">
+          Todos os dados do voo foram salvos no Logbook.<br>
+          Você já pode sair do aplicativo (deslize para cima ou toque no botão Início do celular).
+        </p>
+        <button type="button" class="acao btn-azul" onclick="reabrirAplicativo()">
+          🔄 REABRIR LOGBOOK
+        </button>
       </div>
     </div>
 
@@ -484,6 +506,7 @@
     var CACHE_AERONAVES = [];
     var SESSAO = null;
     var ULTIMO_RELATORIO_FINAL = "";
+    var RELATORIO_FINAL_ENVIADO = false;
     var intervaloTimer = null;
     var intervaloRelogio = null;
     var enviando = false;
@@ -532,7 +555,7 @@
     function formatarErroConexao(err) {
       var msg = (err && err.message) ? err.message : String(err || "Erro desconhecido");
       if (msg.indexOf("Failed to fetch") !== -1 || msg.indexOf("Load failed") !== -1) {
-        return "Falha de conexão com a planilha (CORS/Permissão). No Apps Script, confira se a implantação está publicada em NOVA VERSÃO (Código.gs v2.3.1), Executar como 'Eu' e Quem pode acessar 'Qualquer pessoa'.";
+        return "Falha de conexão com a planilha (CORS/Permissão). No Apps Script, confira se a implantação está publicada em NOVA VERSÃO (Código.gs v2.3.2), Executar como 'Eu' e Quem pode acessar 'Qualquer pessoa'.";
       }
       return msg;
     }
@@ -690,6 +713,12 @@
       document.getElementById("etapaAutorizacao").style.display = nome === "AUTH" ? "block" : "none";
       document.getElementById("etapaEmVoo").style.display = nome === "VOO" ? "block" : "none";
       document.getElementById("etapaConcluida").style.display = nome === "FIM" ? "block" : "none";
+      document.getElementById("etapaFechada").style.display = "none";
+
+      var stepper = document.querySelector(".stepper");
+      var hist = document.querySelector(".hist-wrap");
+      if (stepper) stepper.style.display = "grid";
+      if (hist) hist.style.display = "block";
 
       if (nome === "PRE") atualizarStepper(1);
       else if (nome === "AUTH") atualizarStepper(2);
@@ -1006,6 +1035,9 @@
       linhas.push("⏱️ *Tempo Real de Voo:* " + dadosFim.tempoRealVoo);
       linhas.push("🔄 *Pousos / Pausas em Solo:* " + s.qtdPausas + " (Sorties: " + (s.qtdPausas + 1) + ")");
       linhas.push("🔋 *Baterias Usadas:* " + dadosFim.bateriasUsadas);
+      if (dadosFim.tempoMedioBateria) {
+        linhas.push("⚡ *Tempo Médio por Bateria:* " + dadosFim.tempoMedioBateria);
+      }
       linhas.push("⚙️ *Status Pós-Voo:* " + dadosFim.statusPosVoo);
       if (dadosFim.intercorrencias) linhas.push("📝 *Intercorrências / Obs.:* " + dadosFim.intercorrencias);
       return linhas.join("\n");
@@ -1339,6 +1371,25 @@
       setMsg("Tempo real de voo travado. Preencha a quantidade de baterias utilizadas, confirme o status pós-voo e salve o Logbook.");
     }
 
+    function resetarBotaoWhatsFinal() {
+      RELATORIO_FINAL_ENVIADO = false;
+      var linkW = document.getElementById("linkWhatsFinal");
+      if (linkW) {
+        linkW.classList.remove("enviado");
+        linkW.innerText = "📲 ENVIAR RELATÓRIO FINAL NO WHATSAPP";
+      }
+    }
+
+    function marcarRelatorioWhatsEnviado() {
+      RELATORIO_FINAL_ENVIADO = true;
+      var linkW = document.getElementById("linkWhatsFinal");
+      if (linkW) {
+        linkW.classList.add("enviado");
+        linkW.innerText = "✅ WHATSAPP ABERTO — REENVIAR RELATÓRIO FINAL";
+      }
+      setMsg("Relatório aberto no WhatsApp. Após concluir o envio, já pode fechar o aplicativo.");
+    }
+
     async function salvarEncerramentoLogbook() {
       if (enviando || !SESSAO) return;
       var inpBat = document.getElementById("bateriasUsadas");
@@ -1359,6 +1410,8 @@
       var statusPos = document.getElementById("statusPosVoo").value;
       var localFinal = document.getElementById("localFinal").value.trim() || SESSAO.localizacao;
       var intercorrencias = document.getElementById("intercorrencias").value.trim() || "Sem alterações";
+      var segPorBateria = Math.round((Number(SESSAO.duracaoSegundosFinal) || 0) / Math.max(1, baterias));
+      var tempoMedioBateria = formatarSegundos(segPorBateria);
 
       try {
         var res = await chamarApiPost("encerrarVooLogbook", {
@@ -1380,6 +1433,7 @@
           dataHoraPouso: res.dataHoraPouso || formatarDataHoraBR(new Date()),
           tempoRealVoo: res.tempoRealVoo || formatarSegundos(SESSAO.duracaoSegundosFinal),
           bateriasUsadas: baterias,
+          tempoMedioBateria: tempoMedioBateria,
           statusPosVoo: statusPos,
           localizacao: localFinal,
           intercorrencias: intercorrencias
@@ -1390,6 +1444,7 @@
         document.getElementById("chipIdFinal").innerText = SESSAO.idVoo;
         document.getElementById("previewRelatorioFinal").innerText = ULTIMO_RELATORIO_FINAL.split("*").join("");
         document.getElementById("linkWhatsFinal").href = WHATS_REL_BASE + encodeURIComponent(ULTIMO_RELATORIO_FINAL);
+        resetarBotaoWhatsFinal();
 
         SESSAO = null;
         salvarSessaoLocal();
@@ -1406,6 +1461,7 @@
     }
 
     function iniciarNovaMissao() {
+      resetarBotaoWhatsFinal();
       document.getElementById("sarpas").value = "";
       document.getElementById("operacao").value = "";
       document.getElementById("localizacao").value = "";
@@ -1414,6 +1470,48 @@
       atualizarAlertaCategoriaAberta();
       mostrarEtapa("PRE");
       setMsg("Pronto para nova solicitação de voo.");
+    }
+
+    function fecharAplicativo() {
+      if (!RELATORIO_FINAL_ENVIADO) {
+        var confirmarSaida = confirm(
+          "⚠️ Você ainda não clicou no botão para enviar o Relatório Final no WhatsApp.\n\n" +
+          "O voo já está salvo na planilha, mas a mensagem ainda não foi enviada ao grupo.\n\n" +
+          "Deseja fechar o aplicativo mesmo assim?"
+        );
+        if (!confirmarSaida) {
+          setMsg("Toque no botão verde acima para enviar o Relatório Final no WhatsApp antes de fechar.");
+          var linkW = document.getElementById("linkWhatsFinal");
+          if (linkW) linkW.focus();
+          return;
+        }
+      }
+
+      if (intervaloTimer) { clearInterval(intervaloTimer); intervaloTimer = null; }
+      SESSAO = null;
+      salvarSessaoLocal();
+      setMsg("");
+
+      // Tenta fechar a janela (funciona em PWAs instalados no Desktop e em alguns Android)
+      try { window.close(); } catch (e) {}
+
+      // Fallback automático: se o sistema do celular bloquear window.close(), exibe tela limpa de saída segura
+      setTimeout(function() {
+        document.getElementById("etapaPreVoo").style.display = "none";
+        document.getElementById("etapaAutorizacao").style.display = "none";
+        document.getElementById("etapaEmVoo").style.display = "none";
+        document.getElementById("etapaConcluida").style.display = "none";
+        document.getElementById("etapaFechada").style.display = "block";
+        var stepper = document.querySelector(".stepper");
+        var hist = document.querySelector(".hist-wrap");
+        if (stepper) stepper.style.display = "none";
+        if (hist) hist.style.display = "none";
+      }, 250);
+    }
+
+    function reabrirAplicativo() {
+      iniciarNovaMissao();
+      carregarDadosIniciais();
     }
 
     function copiarTexto(texto, feedback) {
