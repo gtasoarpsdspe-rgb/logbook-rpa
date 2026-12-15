@@ -62,6 +62,7 @@
     .field { display: flex; flex-direction: column; }
     .full-span { grid-column: 1 / -1; }
     label { font-size: 12.5px; color: #cbd5e1; font-weight: 600; margin-bottom: 5px; }
+    .field-hint { font-size: 11px; color: #7dd3fc; margin-top: 4px; min-height: 15px; }
     input, select, textarea, button {
       width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 8px;
       border: 1px solid #334155; font-size: 15px;
@@ -79,6 +80,29 @@
     .btn-gps {
       width: auto; padding: 0 12px; background: #0369a1; color: #e0f2fe;
       border: 1px solid #38bdf8; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer;
+    }
+    .alt-tatica-box {
+      display: none; background: #0b162a; border: 1px solid #0284c7; border-radius: 10px;
+      padding: 12px;
+    }
+    .alt-tatica-title {
+      font-size: 11.5px; font-weight: 700; color: #7dd3fc; text-transform: uppercase;
+      letter-spacing: 0.4px; margin-bottom: 8px;
+    }
+    .alt-tatica-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    }
+    .alt-metric {
+      background: #0f172a; border: 1px solid #24344d; border-radius: 8px;
+      padding: 8px 6px; text-align: center;
+    }
+    .alt-metric.msl { border-color: #38bdf8; background: #0c2340; }
+    .alt-metric-lbl { font-size: 10.5px; color: #94a3b8; font-weight: 700; text-transform: uppercase; }
+    .alt-metric-val { font-size: 15px; font-weight: 800; color: #f8fafc; margin-top: 3px; font-family: monospace; }
+    .alt-metric.msl .alt-metric-val { color: #38bdf8; }
+    .alt-metric-sub { font-size: 11px; color: #cbd5e1; margin-top: 2px; font-family: monospace; }
+    .alt-tatica-nota {
+      font-size: 11px; color: #94a3b8; margin-top: 8px; line-height: 1.35;
     }
     .alerta-cat-box {
       padding: 12px 14px; border-radius: 10px; font-size: 13px; line-height: 1.45;
@@ -136,6 +160,9 @@
       display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
     }
     .tag-st { font-weight: 700; color: #38bdf8; }
+    @media (max-width: 480px) {
+      .alt-tatica-grid { grid-template-columns: 1fr; }
+    }
     @media (min-width: 680px) {
       body { padding: 24px 18px; }
       .card { padding: 26px 30px; }
@@ -227,8 +254,43 @@
         </div>
 
         <div class="field">
-          <label id="lblAltitude">Altitude Máxima (m AGL) *</label>
-          <input id="altitudeMax" type="number" min="1" max="1000" step="1" placeholder="Ex: 90" oninput="atualizarAlertaCategoriaAberta()">
+          <label>Elevação do Solo (m MSL — Nível do Mar)</label>
+          <div class="local-row">
+            <input id="elevacaoSoloM" type="number" min="-50" max="5000" step="1" placeholder="Automático via 📍 GPS" oninput="aoAlterarElevacaoManual()">
+            <button type="button" id="btnBuscarElev" class="btn-gps" onclick="buscarElevacaoDasCoordenadas()" title="Consultar cota MSL pelas coordenadas">⛰️ MSL</button>
+          </div>
+          <div id="fonteElevacao" class="field-hint">Toque em 📍 GPS para capturar coordenadas e elevação MSL.</div>
+        </div>
+
+        <div class="field">
+          <label id="lblAltitude">Altitude Máxima (m AGL — Solo) *</label>
+          <input id="altitudeMax" type="number" min="1" max="1000" step="1" placeholder="Ex: 90" oninput="atualizarParametrosAltitude()">
+        </div>
+
+        <div class="field full-span">
+          <div id="boxAltitudeTatica" class="alt-tatica-box">
+            <div class="alt-tatica-title">✈️ Coordenação Vertical (Operação Conjunta RPA × Tripulada)</div>
+            <div class="alt-tatica-grid">
+              <div class="alt-metric">
+                <div class="alt-metric-lbl">Elevação do Solo</div>
+                <div id="valElevSoloM" class="alt-metric-val">-- m</div>
+                <div id="valElevSoloFt" class="alt-metric-sub">-- ft MSL</div>
+              </div>
+              <div class="alt-metric">
+                <div class="alt-metric-lbl">Altura (Nível Solo)</div>
+                <div id="valAltAglM" class="alt-metric-val">-- m</div>
+                <div id="valAltAglFt" class="alt-metric-sub">-- ft AGL</div>
+              </div>
+              <div class="alt-metric msl">
+                <div class="alt-metric-lbl">Altitude (Nível Mar)</div>
+                <div id="valAltMslFt" class="alt-metric-val">-- ft MSL</div>
+                <div id="valAltMslM" class="alt-metric-sub">-- m MSL</div>
+              </div>
+            </div>
+            <div id="notaAltitudeTatica" class="alt-tatica-nota">
+              Ref. MSL/DEM no ponto de decolagem (Copernicus 90m). Confirmar QNH e separação vertical na fonia com aeronave tripulada.
+            </div>
+          </div>
         </div>
 
         <div class="field">
@@ -236,13 +298,13 @@
           <input id="raioOp" type="number" min="10" max="20000" step="10" placeholder="Ex: 250" oninput="atualizarAlertaCategoriaAberta()">
         </div>
 
-        <div class="field full-span">
-          <div id="boxAlertaCategoriaPre" class="alerta-cat-box"></div>
-        </div>
-
         <div class="field">
           <label>Finalidade do Voo *</label>
           <select id="finalidade"></select>
+        </div>
+
+        <div class="field full-span">
+          <div id="boxAlertaCategoriaPre" class="alerta-cat-box"></div>
         </div>
 
         <div class="field">
@@ -260,7 +322,7 @@
           <select id="clima"></select>
         </div>
 
-        <div class="field full-span">
+        <div class="field">
           <label>Relógio do Dispositivo</label>
           <div class="dh-badge">
             <span id="displayRelogio">--/--/---- --:--:--</span>
@@ -354,7 +416,7 @@
           </div>
 
           <div class="field">
-            <label>Altitude Máxima Registrada</label>
+            <label>Altitudes Registradas (AGL / MSL)</label>
             <input id="altitudeFinalDisplay" readonly>
           </div>
 
@@ -507,6 +569,7 @@
     var SESSAO = null;
     var ULTIMO_RELATORIO_FINAL = "";
     var RELATORIO_FINAL_ENVIADO = false;
+    var FONTE_ELEVACAO_ATUAL = "";
     var intervaloTimer = null;
     var intervaloRelogio = null;
     var enviando = false;
@@ -555,7 +618,7 @@
     function formatarErroConexao(err) {
       var msg = (err && err.message) ? err.message : String(err || "Erro desconhecido");
       if (msg.indexOf("Failed to fetch") !== -1 || msg.indexOf("Load failed") !== -1) {
-        return "Falha de conexão com a planilha (CORS/Permissão). No Apps Script, confira se a implantação está publicada em NOVA VERSÃO (Código.gs v2.3.2), Executar como 'Eu' e Quem pode acessar 'Qualquer pessoa'.";
+        return "Falha de conexão com a planilha (CORS/Permissão). No Apps Script, confira se a implantação está publicada em NOVA VERSÃO (Código.gs v2.4), Executar como 'Eu' e Quem pode acessar 'Qualquer pessoa'.";
       }
       return msg;
     }
@@ -634,7 +697,7 @@
     window.addEventListener("offline", atualizarStatusRede);
 
     // ========================================================================
-    // 4. AUXILIARES DE INTERFACE E CATEGORIA ABERTA
+    // 4. AUXILIARES DE INTERFACE, ALTITUDE AGL/MSL E CATEGORIA ABERTA
     // ========================================================================
     function escHtml(s) {
       return String(s || "")
@@ -642,6 +705,10 @@
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
+    }
+
+    function metrosParaPes(m) {
+      return Math.round(Number(m) / 0.3048);
     }
 
     function popularSelect(id, itens, placeholder) {
@@ -658,9 +725,9 @@
       document.getElementById("subtituloApp").innerText =
         APP_CONFIG.NOME_INSTITUICAO + " • Categoria Aberta: até " +
         APP_CONFIG.LIMITE_ALTITUDE_ABERTA_FT + " ft (" + APP_CONFIG.LIMITE_ALTITUDE_ABERTA_M +
-        " m) e Raio " + APP_CONFIG.LIMITE_RAIO_ABERTA_M + " m";
+        " m AGL) e Raio " + APP_CONFIG.LIMITE_RAIO_ABERTA_M + " m";
       document.getElementById("lblAltitude").innerText =
-        "Altitude Máxima (m AGL) * — Limite Cat. Aberta: " +
+        "Altitude Máxima (m AGL — Solo) * — Cat. Aberta: " +
         APP_CONFIG.LIMITE_ALTITUDE_ABERTA_FT + " ft (" + APP_CONFIG.LIMITE_ALTITUDE_ABERTA_M + " m)";
       document.getElementById("lblRaio").innerText =
         "Raio de Operação (m) — Limite Cat. Aberta: " + APP_CONFIG.LIMITE_RAIO_ABERTA_M + " m";
@@ -731,12 +798,80 @@
       document.getElementById("wrapOutroModelo").style.display = ehOutro ? "flex" : "none";
     }
 
+    function calcularDadosAltitude() {
+      var elevStr = document.getElementById("elevacaoSoloM").value.trim().replace(",", ".");
+      var altStr = document.getElementById("altitudeMax").value.trim().replace(",", ".");
+
+      var temElev = elevStr !== "" && !isNaN(Number(elevStr));
+      var elevM = temElev ? Math.round(Number(elevStr)) : null;
+      var elevFt = temElev ? metrosParaPes(elevM) : null;
+
+      var temAlt = altStr !== "" && !isNaN(Number(altStr)) && Number(altStr) > 0;
+      var altAglM = temAlt ? Number(altStr) : null;
+      var altAglFt = temAlt ? metrosParaPes(altAglM) : null;
+
+      var temMsl = temElev && temAlt;
+      var altMslM = temMsl ? Math.round((elevM + altAglM) * 10) / 10 : null;
+      var altMslFt = temMsl ? metrosParaPes(altMslM) : null;
+
+      return {
+        temElev: temElev,
+        elevM: elevM,
+        elevFt: elevFt,
+        temAlt: temAlt,
+        altAglM: altAglM,
+        altAglFt: altAglFt,
+        temMsl: temMsl,
+        altMslM: altMslM,
+        altMslFt: altMslFt
+      };
+    }
+
+    function atualizarPainelAltitudes() {
+      var box = document.getElementById("boxAltitudeTatica");
+      var d = calcularDadosAltitude();
+
+      if (!d.temElev && !d.temAlt) {
+        box.style.display = "none";
+        return;
+      }
+
+      box.style.display = "block";
+
+      document.getElementById("valElevSoloM").innerText = d.temElev ? (d.elevM + " m") : "Não inf.";
+      document.getElementById("valElevSoloFt").innerText = d.temElev ? (d.elevFt + " ft MSL") : "Toque 📍 GPS";
+
+      document.getElementById("valAltAglM").innerText = d.temAlt ? (d.altAglM + " m") : "-- m";
+      document.getElementById("valAltAglFt").innerText = d.temAlt ? (d.altAglFt + " ft AGL") : "Digite AGL";
+
+      document.getElementById("valAltMslFt").innerText = d.temMsl ? (d.altMslFt + " ft MSL") : "Aguardando";
+      document.getElementById("valAltMslM").innerText = d.temMsl ? (d.altMslM + " m MSL") : "Elev. + AGL";
+    }
+
+    function aoAlterarElevacaoManual() {
+      var v = document.getElementById("elevacaoSoloM").value.trim();
+      var hint = document.getElementById("fonteElevacao");
+      if (v !== "" && !isNaN(Number(v))) {
+        FONTE_ELEVACAO_ATUAL = "Manual";
+        hint.innerText = "Elevação informada manualmente (" + metrosParaPes(Number(v)) + " ft MSL).";
+      } else {
+        FONTE_ELEVACAO_ATUAL = "";
+        hint.innerText = "Toque em 📍 GPS para capturar coordenadas e elevação MSL.";
+      }
+      atualizarPainelAltitudes();
+    }
+
+    function atualizarParametrosAltitude() {
+      atualizarAlertaCategoriaAberta();
+      atualizarPainelAltitudes();
+    }
+
     function avaliarLimitesCategoriaAberta(altVal, raioVal) {
       var alt = Number(String(altVal || "").trim().replace(",", "."));
       var raio = Number(String(raioVal || "").trim().replace(",", "."));
       var temAlt = !isNaN(alt) && alt > 0;
       var temRaio = !isNaN(raio) && raio > 0;
-      var altFt = temAlt ? Math.round(alt / 0.3048) : 0;
+      var altFt = temAlt ? metrosParaPes(alt) : 0;
 
       var excedeuAlt = temAlt && alt > APP_CONFIG.LIMITE_ALTITUDE_ABERTA_M;
       var excedeuRaio = temRaio && raio > APP_CONFIG.LIMITE_RAIO_ABERTA_M;
@@ -744,8 +879,8 @@
 
       var itens = [];
       if (excedeuAlt) {
-        itens.push("Altitude de " + alt + " m (" + altFt + " ft) ultrapassa o teto de " +
-          APP_CONFIG.LIMITE_ALTITUDE_ABERTA_FT + " ft (" + APP_CONFIG.LIMITE_ALTITUDE_ABERTA_M + " m)");
+        itens.push("Altura de " + alt + " m (" + altFt + " ft AGL) ultrapassa o teto de " +
+          APP_CONFIG.LIMITE_ALTITUDE_ABERTA_FT + " ft (" + APP_CONFIG.LIMITE_ALTITUDE_ABERTA_M + " m AGL)");
       }
       if (excedeuRaio) {
         itens.push("Raio de " + raio + " m ultrapassa o limite horizontal de " + APP_CONFIG.LIMITE_RAIO_ABERTA_M + " m");
@@ -763,7 +898,7 @@
           " — Operação fora da Categoria Aberta (requer autorização SARPAS/DECEA).";
       } else if (temAlt || temRaio) {
         var partesOk = [];
-        if (temAlt) partesOk.push("Altitude " + alt + " m (≈ " + altFt + " ft / máx " + APP_CONFIG.LIMITE_ALTITUDE_ABERTA_FT + " ft)");
+        if (temAlt) partesOk.push("Altura " + alt + " m AGL (≈ " + altFt + " ft / máx " + APP_CONFIG.LIMITE_ALTITUDE_ABERTA_FT + " ft)");
         if (temRaio) partesOk.push("Raio " + raio + " m (máx " + APP_CONFIG.LIMITE_RAIO_ABERTA_M + " m)");
         textoBanner = "✅ Dentro dos limites da Categoria Aberta: " + partesOk.join(" • ") + ".";
       }
@@ -797,7 +932,7 @@
         box.className = "alerta-cat-box";
         box.innerHTML =
           "ℹ️ Categoria Aberta: limite de <strong>" + APP_CONFIG.LIMITE_ALTITUDE_ABERTA_FT + " ft (" +
-          APP_CONFIG.LIMITE_ALTITUDE_ABERTA_M + " m AGL)</strong> de altitude e <strong>" +
+          APP_CONFIG.LIMITE_ALTITUDE_ABERTA_M + " m AGL)</strong> de altura e <strong>" +
           APP_CONFIG.LIMITE_RAIO_ABERTA_M + " m</strong> de raio. Informe os parâmetros acima para verificação automática.";
       }
     }
@@ -892,9 +1027,10 @@
         boxH.innerHTML = hist.map(function(v) {
           var flagCat = (v.alertaCat && v.alertaCat.indexOf("EXCEDEU") === 0) ? " ⚠️" : "";
           var orgUnTxt = v.orgao + (v.unidade ? "/" + v.unidade : "");
+          var mslTxt = v.altitudeMslFt ? (" | " + escHtml(v.altitudeMslFt) + "ft MSL") : "";
           return '<div class="hist-item">' +
             '<div><strong>' + escHtml(v.idVoo) + '</strong> • ' + escHtml(v.prefixo) + ' (' + escHtml(orgUnTxt) + ' — ' + escHtml(v.operacao) + ')' + flagCat + '</div>' +
-            '<div><span class="tag-st">' + escHtml(v.status) + '</span> • ' + escHtml(v.tempoVoo) + ' • Alt ' + escHtml(v.altitude) + 'm</div>' +
+            '<div><span class="tag-st">' + escHtml(v.status) + '</span> • ' + escHtml(v.tempoVoo) + ' • ' + escHtml(v.altitude) + 'm AGL' + mslTxt + '</div>' +
           '</div>';
         }).join("");
       }
@@ -928,19 +1064,32 @@
     }
 
     // ========================================================================
-    // 6. GPS E COMPOSIÇÃO DOS RELATÓRIOS WHATSAPP
+    // 6. GPS + CONSULTA AUTOMÁTICA DE ELEVAÇÃO DO SOLO (MSL / COPERNICUS DEM)
     // ========================================================================
-    function obterPosicaoAtual() {
+    function obterPosicaoAtualDetalhada() {
       return new Promise(function(resolve, reject) {
         if (!navigator.geolocation) {
           reject(new Error("GPS não suportado neste navegador."));
           return;
         }
+        function montarObjetoPos(pos) {
+          var lat = Number(pos.coords.latitude.toFixed(6));
+          var lon = Number(pos.coords.longitude.toFixed(6));
+          var altGps = (typeof pos.coords.altitude === "number" && !isNaN(pos.coords.altitude))
+            ? Math.round(pos.coords.altitude)
+            : null;
+          return {
+            lat: lat,
+            lon: lon,
+            texto: lat.toFixed(6) + ", " + lon.toFixed(6),
+            altGps: altGps
+          };
+        }
         navigator.geolocation.getCurrentPosition(
-          function(pos) { resolve(pos.coords.latitude.toFixed(6) + ", " + pos.coords.longitude.toFixed(6)); },
+          function(pos) { resolve(montarObjetoPos(pos)); },
           function() {
             navigator.geolocation.getCurrentPosition(
-              function(pos2) { resolve(pos2.coords.latitude.toFixed(6) + ", " + pos2.coords.longitude.toFixed(6)); },
+              function(pos2) { resolve(montarObjetoPos(pos2)); },
               function(err2) {
                 reject(new Error(err2.code === 1
                   ? "GPS bloqueado pelo navegador. Libere a permissão de localização ou use 🗺️ Maps."
@@ -949,28 +1098,117 @@
               { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 }
             );
           },
-          { enableHighAccuracy: true, timeout: 6000, maximumAge: 0 }
+          { enableHighAccuracy: true, timeout: 7000, maximumAge: 0 }
         );
       });
     }
 
-    function capturarGps() {
+    async function consultarElevacaoDem(lat, lon) {
+      var controller = (typeof AbortController !== "undefined") ? new AbortController() : null;
+      var timeoutId = controller ? setTimeout(function() { controller.abort(); }, 4500) : null;
+      try {
+        var url = "https://api.open-meteo.com/v1/elevation?latitude=" +
+          encodeURIComponent(lat) + "&longitude=" + encodeURIComponent(lon);
+        var resp = await fetch(url, controller ? { signal: controller.signal } : {});
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        var data = await resp.json();
+        if (data && Array.isArray(data.elevation) && typeof data.elevation[0] === "number" && !isNaN(data.elevation[0])) {
+          return Math.round(data.elevation[0]);
+        }
+        throw new Error("Sem elevação retornada");
+      } finally {
+        if (timeoutId) clearTimeout(timeoutId);
+      }
+    }
+
+    function extrairCoordenadasTexto(texto) {
+      var m = String(texto || "").match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/);
+      if (!m) return null;
+      var lat = Number(m[1]);
+      var lon = Number(m[2]);
+      if (isNaN(lat) || isNaN(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+      return { lat: lat, lon: lon };
+    }
+
+    async function preencherElevacaoPorLatLon(lat, lon, altGpsFallback) {
+      var inpElev = document.getElementById("elevacaoSoloM");
+      var hint = document.getElementById("fonteElevacao");
+      hint.innerText = "Consultando elevação MSL (Copernicus DEM)...";
+
+      if (navigator.onLine) {
+        try {
+          var elevDem = await consultarElevacaoDem(lat, lon);
+          inpElev.value = elevDem;
+          FONTE_ELEVACAO_ATUAL = "Copernicus DEM";
+          hint.innerText = "✅ Solo a " + elevDem + " m (" + metrosParaPes(elevDem) + " ft MSL) • Fonte: Copernicus DEM 90m.";
+          atualizarPainelAltitudes();
+          return elevDem;
+        } catch (e) {}
+      }
+
+      if (altGpsFallback !== null && altGpsFallback !== undefined) {
+        inpElev.value = altGpsFallback;
+        FONTE_ELEVACAO_ATUAL = "GPS dispositivo";
+        hint.innerText = "⚠️ Offline: solo a " + altGpsFallback + " m (" + metrosParaPes(altGpsFallback) + " ft) via GPS do aparelho (aprox.).";
+        atualizarPainelAltitudes();
+        return altGpsFallback;
+      }
+
+      hint.innerText = "⚠️ Sem sinal para consultar MSL. Informe a elevação do solo manualmente se desejar.";
+      atualizarPainelAltitudes();
+      return null;
+    }
+
+    async function capturarGps() {
       var btn = document.getElementById("btnGps");
       var inp = document.getElementById("localizacao");
       btn.disabled = true;
       btn.innerText = "⏳";
-      setMsg("Capturando coordenadas GPS...");
-      obterPosicaoAtual()
-        .then(function(coord) {
-          var atual = inp.value.trim().toUpperCase();
-          if (atual && atual.indexOf(coord) === -1) inp.value = atual + " (" + coord + ")";
-          else if (!atual) inp.value = coord;
-          setMsg("GPS capturado: " + coord);
-        })
-        .catch(function(err) { setMsg(err.message); })
-        .finally(function() { btn.disabled = false; btn.innerText = "📍 GPS"; });
+      setMsg("Capturando coordenadas GPS e elevação MSL...");
+
+      try {
+        var pos = await obterPosicaoAtualDetalhada();
+        var atual = inp.value.trim().toUpperCase();
+        if (atual && atual.indexOf(pos.texto) === -1) inp.value = atual + " (" + pos.texto + ")";
+        else if (!atual) inp.value = pos.texto;
+
+        var elev = await preencherElevacaoPorLatLon(pos.lat, pos.lon, pos.altGps);
+        if (elev !== null) {
+          setMsg("GPS capturado: " + pos.texto + " | Solo: " + elev + " m (" + metrosParaPes(elev) + " ft MSL).");
+        } else {
+          setMsg("GPS capturado: " + pos.texto + ".");
+        }
+      } catch (err) {
+        setMsg(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "📍 GPS";
+      }
     }
 
+    async function buscarElevacaoDasCoordenadas() {
+      var btn = document.getElementById("btnBuscarElev");
+      var coords = extrairCoordenadasTexto(document.getElementById("localizacao").value);
+      if (!coords) {
+        await capturarGps();
+        return;
+      }
+      btn.disabled = true;
+      btn.innerText = "⏳";
+      try {
+        var elev = await preencherElevacaoPorLatLon(coords.lat, coords.lon, null);
+        if (elev !== null) {
+          setMsg("Elevação MSL atualizada: " + elev + " m (" + metrosParaPes(elev) + " ft MSL).");
+        }
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "⛰️ MSL";
+      }
+    }
+
+    // ========================================================================
+    // 7. COMPOSIÇÃO DOS RELATÓRIOS WHATSAPP (COM AGL + MSL)
+    // ========================================================================
     function formatarOrgaoUnidade(s) {
       return s.orgao + (s.unidade ? " / " + s.unidade : "");
     }
@@ -981,8 +1219,29 @@
         : ("🏛️ *Órgão:* " + s.orgao);
     }
 
+    function anexarLinhasAltitudeWhats(linhas, s) {
+      var altAglFt = s.altitudeFt || metrosParaPes(s.altitudeMaxM);
+      var temMsl = s.elevacaoSoloM !== "" && s.elevacaoSoloM !== null && s.elevacaoSoloM !== undefined && !isNaN(Number(s.elevacaoSoloM));
+
+      if (temMsl) {
+        var elevM = Math.round(Number(s.elevacaoSoloM));
+        var elevFt = metrosParaPes(elevM);
+        var mslM = (s.altitudeMaxMslM !== null && s.altitudeMaxMslM !== undefined && s.altitudeMaxMslM !== "")
+          ? Number(s.altitudeMaxMslM)
+          : Math.round((elevM + Number(s.altitudeMaxM)) * 10) / 10;
+        var mslFt = (s.altitudeMaxMslFt !== null && s.altitudeMaxMslFt !== undefined && s.altitudeMaxMslFt !== "")
+          ? Number(s.altitudeMaxMslFt)
+          : metrosParaPes(mslM);
+
+        linhas.push("⛰️ *Elevação do Solo:* " + elevM + " m (" + elevFt + " ft MSL)");
+        linhas.push("📏 *Altura Máxima (AGL - Solo):* " + s.altitudeMaxM + " m AGL (" + altAglFt + " ft AGL)");
+        linhas.push("✈️ *Altitude Máxima (MSL - Mar):* " + mslM + " m MSL (" + mslFt + " ft MSL)");
+      } else {
+        linhas.push("📏 *Altura Máxima (AGL - Solo):* " + s.altitudeMaxM + " m AGL (" + altAglFt + " ft AGL)");
+      }
+    }
+
     function montarTextoSolicitacaoWhats(s) {
-      var altFt = s.altitudeFt || Math.round(Number(s.altitudeMaxM) / 0.3048);
       var linhas = [
         "📋 *SOLICITAÇÃO DE AUTORIZAÇÃO DE VOO RPA*",
         "━━━━━━━━━━━━━━━━━━━━",
@@ -999,7 +1258,7 @@
       linhas.push("📍 *Local / Coord.:* " + s.localizacao);
       linhas.push("🧭 *Tipo / Período:* " + s.tipoOperacao + " | " + s.periodo);
       if (s.clima) linhas.push("🌤️ *Meteorologia:* " + s.clima);
-      linhas.push("📏 *Altitude Máxima:* " + s.altitudeMaxM + " m AGL (" + altFt + " ft)");
+      anexarLinhasAltitudeWhats(linhas, s);
       if (s.raioOperacaoM) linhas.push("⭕ *Raio de Operação:* " + s.raioOperacaoM + " m");
       if (s.alertaCategoria && s.alertaCategoria.excedeu) {
         linhas.push(s.alertaCategoria.textoWhats);
@@ -1011,7 +1270,6 @@
     }
 
     function montarTextoRelatorioFinalWhats(s, dadosFim) {
-      var altFt = s.altitudeFt || Math.round(Number(s.altitudeMaxM) / 0.3048);
       var linhas = [
         "🚁 *RELATÓRIO FINAL DE VOO — LOGBOOK RPA*",
         "━━━━━━━━━━━━━━━━━━━━",
@@ -1025,7 +1283,7 @@
       ];
       if (s.observador) linhas.push("👀 *Observador:* " + s.observador);
       linhas.push("📍 *Local:* " + dadosFim.localizacao);
-      linhas.push("📏 *Altitude Máxima:* " + s.altitudeMaxM + " m AGL (" + altFt + " ft)");
+      anexarLinhasAltitudeWhats(linhas, s);
       if (s.raioOperacaoM) linhas.push("⭕ *Raio Planejado:* " + s.raioOperacaoM + " m");
       if (s.alertaCategoria && s.alertaCategoria.excedeu) {
         linhas.push(s.alertaCategoria.textoWhats);
@@ -1044,7 +1302,7 @@
     }
 
     // ========================================================================
-    // 7. FLUXO DAS 4 ETAPAS DO LOGBOOK
+    // 8. FLUXO DAS 4 ETAPAS DO LOGBOOK
     // ========================================================================
     async function enviarSolicitacaoAutorizacao() {
       var prefixo = document.getElementById("prefixo").value.trim().toUpperCase();
@@ -1064,7 +1322,7 @@
       var raioStr = document.getElementById("raioOp").value.trim();
 
       if (!prefixo || !modeloFinal || !orgao || !piloto || !sarpas || !operacao || !altStr || isNaN(altNum) || altNum <= 0) {
-        setMsg("Preencha Prefixo, Modelo, Órgão, Piloto, SARPAS, Operação e Altitude Máxima (m) válida.");
+        setMsg("Preencha Prefixo, Modelo, Órgão, Piloto, SARPAS, Operação e Altitude Máxima (m AGL) válida.");
         return;
       }
 
@@ -1081,11 +1339,22 @@
 
       try {
         if (!localizacao) {
-          setMsg("Localização vazia: capturando GPS automaticamente...");
-          localizacao = (await obterPosicaoAtual()).toUpperCase();
+          setMsg("Localização vazia: capturando GPS e elevação MSL automaticamente...");
+          var posAuto = await obterPosicaoAtualDetalhada();
+          localizacao = posAuto.texto.toUpperCase();
           document.getElementById("localizacao").value = localizacao;
+          if (document.getElementById("elevacaoSoloM").value.trim() === "") {
+            await preencherElevacaoPorLatLon(posAuto.lat, posAuto.lon, posAuto.altGps);
+          }
+        } else if (document.getElementById("elevacaoSoloM").value.trim() === "") {
+          var coordsTxt = extrairCoordenadasTexto(localizacao);
+          if (coordsTxt) {
+            setMsg("Consultando elevação MSL pelas coordenadas...");
+            await preencherElevacaoPorLatLon(coordsTxt.lat, coordsTxt.lon, null);
+          }
         }
 
+        var dAlt = calcularDadosAltitude();
         salvarPerfilLocal();
         btn.innerText = "REGISTRANDO SOLICITAÇÃO...";
         setMsg("Gravando pré-voo na planilha...");
@@ -1103,6 +1372,10 @@
           finalidade: finalidade,
           localizacao: localizacao,
           altitudeMaxM: altNum,
+          elevacaoSoloM: dAlt.temElev ? dAlt.elevM : "",
+          altitudeMaxMslM: dAlt.temMsl ? dAlt.altMslM : "",
+          altitudeMaxMslFt: dAlt.temMsl ? dAlt.altMslFt : "",
+          fonteElevacao: FONTE_ELEVACAO_ATUAL || "",
           raioOperacaoM: raioStr,
           tipoOperacao: document.getElementById("tipoOperacao").value,
           periodo: document.getElementById("periodo").value,
@@ -1131,6 +1404,9 @@
           localizacao: localizacao,
           altitudeMaxM: altNum,
           altitudeFt: avCat.altFt,
+          elevacaoSoloM: dAlt.temElev ? dAlt.elevM : "",
+          altitudeMaxMslM: dAlt.temMsl ? dAlt.altMslM : "",
+          altitudeMaxMslFt: dAlt.temMsl ? dAlt.altMslFt : "",
           raioOperacaoM: payload.raioOperacaoM,
           tipoOperacao: payload.tipoOperacao,
           periodo: payload.periodo,
@@ -1296,12 +1572,20 @@
       atualizarDisplayCronometro();
     }
 
+    function formatarResumoAltitudeSessao(s) {
+      var altFt = s.altitudeFt || metrosParaPes(s.altitudeMaxM);
+      var base = s.altitudeMaxM + "m AGL (" + altFt + "ft)";
+      if (s.altitudeMaxMslFt !== "" && s.altitudeMaxMslFt !== null && s.altitudeMaxMslFt !== undefined) {
+        base += " | " + s.altitudeMaxMslM + "m (" + s.altitudeMaxMslFt + "ft MSL)";
+      }
+      return base;
+    }
+
     function abrirTelaEmVoo() {
-      var altFt = SESSAO.altitudeFt || Math.round(Number(SESSAO.altitudeMaxM) / 0.3048);
       document.getElementById("chipIdVoo").innerText = SESSAO.idVoo;
       document.getElementById("metaVooResumo").innerText =
         SESSAO.prefixo + " • " + formatarOrgaoUnidade(SESSAO) +
-        " • Alt: " + SESSAO.altitudeMaxM + "m (" + altFt + "ft)" +
+        " • " + formatarResumoAltitudeSessao(SESSAO) +
         (SESSAO.raioOperacaoM ? " • Raio: " + SESSAO.raioOperacaoM + "m" : "");
       aplicarBannerAlertaSessao("alertaCatVoo");
       mostrarEtapa("VOO");
@@ -1342,11 +1626,10 @@
     }
 
     function preencherCamposEncerramento() {
-      var altFt = SESSAO.altitudeFt || Math.round(Number(SESSAO.altitudeMaxM) / 0.3048);
       var tempoExato = formatarSegundos(SESSAO.duracaoSegundosFinal);
       document.getElementById("displayCronometro").innerText = tempoExato;
       document.getElementById("tempoFinalDisplay").value = tempoExato;
-      document.getElementById("altitudeFinalDisplay").value = SESSAO.altitudeMaxM + " m (" + altFt + " ft)";
+      document.getElementById("altitudeFinalDisplay").value = formatarResumoAltitudeSessao(SESSAO);
       var inpBat = document.getElementById("bateriasUsadas");
       inpBat.value = "";
       document.getElementById("localFinal").value = SESSAO.localizacao || "";
@@ -1462,12 +1745,15 @@
 
     function iniciarNovaMissao() {
       resetarBotaoWhatsFinal();
+      FONTE_ELEVACAO_ATUAL = "";
       document.getElementById("sarpas").value = "";
       document.getElementById("operacao").value = "";
       document.getElementById("localizacao").value = "";
+      document.getElementById("elevacaoSoloM").value = "";
+      document.getElementById("fonteElevacao").innerText = "Toque em 📍 GPS para capturar coordenadas e elevação MSL.";
       document.getElementById("altitudeMax").value = "";
       document.getElementById("raioOp").value = "";
-      atualizarAlertaCategoriaAberta();
+      atualizarParametrosAltitude();
       mostrarEtapa("PRE");
       setMsg("Pronto para nova solicitação de voo.");
     }
@@ -1492,10 +1778,8 @@
       salvarSessaoLocal();
       setMsg("");
 
-      // Tenta fechar a janela (funciona em PWAs instalados no Desktop e em alguns Android)
       try { window.close(); } catch (e) {}
 
-      // Fallback automático: se o sistema do celular bloquear window.close(), exibe tela limpa de saída segura
       setTimeout(function() {
         document.getElementById("etapaPreVoo").style.display = "none";
         document.getElementById("etapaAutorizacao").style.display = "none";
@@ -1536,7 +1820,7 @@
       }, 1000);
 
       restaurarPerfilLocal();
-      atualizarAlertaCategoriaAberta();
+      atualizarParametrosAltitude();
       carregarDadosIniciais();
 
       var salvo = localStorage.getItem(KEY_SESSAO);
