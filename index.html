@@ -68,7 +68,7 @@
       border: 1px solid #334155; font-size: 15px;
     }
     input, select, textarea { background: #0f172a; color: #f8fafc; }
-    /* Caixa alta aplicada APENAS aos campos de texto da Solicitação Pré-Voo e atualização de SARPAS */
+    /* Caixa alta aplicada APENAS aos campos de texto do Pré-Voo e atualização de SARPAS */
     #etapaPreVoo input:not([type="number"]), #sarpasConfirmacao { text-transform: uppercase; }
     input::placeholder, textarea::placeholder { text-transform: none; color: #64748b; }
     textarea { min-height: 74px; resize: vertical; font-family: inherit; }
@@ -133,7 +133,7 @@
     .painel-box {
       background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 16px; margin-top: 8px;
     }
-    .painel-box.auth { border-color: #f59e0b; }
+    .painel-box.auth { border-color: #38bdf8; }
     .painel-box.voo { border: 2px solid #0284c7; text-align: center; }
     .painel-box.pausado { border: 2px solid #f59e0b; text-align: center; }
     .id-chip {
@@ -184,18 +184,18 @@
     </div>
 
     <div class="header-bar">
-      <h2 id="tituloApp">Logbook RPA — Controle e Autorização de Voo</h2>
+      <h2 id="tituloApp">Logbook RPA — Manifesto de Operação de Voo</h2>
       <div id="subtituloApp" class="sub"></div>
     </div>
 
     <div class="stepper">
       <div id="st1" class="step ativo">1. Pré-Voo</div>
-      <div id="st2" class="step">2. Autorização</div>
+      <div id="st2" class="step">2. Manifesto</div>
       <div id="st3" class="step">3. Em Voo</div>
       <div id="st4" class="step">4. Relatório</div>
     </div>
 
-    <!-- ==================== ETAPA 1: PRÉ-VOO / SOLICITAÇÃO (CAIXA ALTA) ==================== -->
+    <!-- ==================== ETAPA 1: PRÉ-VOO / MANIFESTO (CAIXA ALTA) ==================== -->
     <div id="etapaPreVoo">
       <div class="form-grid">
         <div class="field">
@@ -332,22 +332,22 @@
 
         <div class="field full-span">
           <button type="button" id="btnSolicitar" class="acao btn-azul" onclick="enviarSolicitacaoAutorizacao()">
-            📋 REGISTRAR E GERAR SOLICITAÇÃO DE AUTORIZAÇÃO
+            📋 MANIFESTO DE OPERAÇÃO DE VOO
           </button>
         </div>
       </div>
     </div>
 
-    <!-- ==================== ETAPA 2: AGUARDANDO AUTORIZAÇÃO ==================== -->
+    <!-- ==================== ETAPA 2: MANIFESTO REGISTRADO (PRONTO PARA DECOLAGEM) ==================== -->
     <div id="etapaAutorizacao" style="display:none;">
       <div class="painel-box auth">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <strong style="color:#fbbf24; font-size:15px;">🟡 Aguardando Autorização no Grupo de Controle</strong>
+          <strong style="color:#38bdf8; font-size:15px;">📋 Manifesto Registrado — Pronto para Decolagem</strong>
           <span id="chipIdAuth" class="id-chip">VOO-...</span>
         </div>
         <div style="font-size:12.5px; color:#cbd5e1; margin-top:6px;">
-          1) Envie o relatório prévio abaixo no grupo de WhatsApp de controle de voo.<br>
-          2) Após a liberação, toque em <strong>Autorizado — Iniciar Voo</strong>.
+          1) Envie o Manifesto de Operação de Voo abaixo no grupo de WhatsApp para ciência e controle.<br>
+          2) Não é necessário aguardar liberação — toque em <strong>Iniciar Voo</strong> assim que for decolar.
         </div>
 
         <div id="alertaCatAuth" class="alerta-cat-box excedido" style="display:none; margin-top:10px;"></div>
@@ -355,26 +355,26 @@
         <div id="previewSolicitacao" class="preview-texto"></div>
 
         <a id="linkWhatsAuth" href="#" target="_blank" rel="noopener" class="acao btn-whats">
-          📲 ENVIAR RELATÓRIO PRÉVIO NO GRUPO DE WHATSAPP
+          📲 ENVIAR MANIFESTO NO GRUPO DE WHATSAPP
         </a>
 
         <div class="btn-row">
-          <button type="button" class="acao btn-sec" onclick="copiarTexto(SESSAO.textoSolicitacao, 'Relatório prévio copiado!')">
-            📋 COPIAR TEXTO PRÉ-VOO
+          <button type="button" class="acao btn-sec" onclick="copiarTexto(SESSAO.textoSolicitacao, 'Manifesto copiado!')">
+            📋 COPIAR MANIFESTO
           </button>
           <button type="button" id="btnAutorizarIniciar" class="acao btn-verde" onclick="confirmarAutorizacaoEIniciar()">
-            ▶ AUTORIZADO — INICIAR VOO
+            ▶ INICIAR VOO
           </button>
         </div>
 
         <div style="margin-top:10px;">
           <label style="font-size:12px;">Atualizar Protocolo SARPAS antes da decolagem (opcional)</label>
-          <input id="sarpasConfirmacao" autocapitalize="characters" placeholder="Se o SARPAS saiu após a solicitação, atualize aqui">
+          <input id="sarpasConfirmacao" autocapitalize="characters" placeholder="Se o SARPAS saiu após o registro do manifesto, atualize aqui">
         </div>
 
         <div style="margin-top:12px;">
           <button type="button" id="btnCancelarSol" class="acao btn-vermelho" onclick="cancelarSolicitacao()">
-            ✖ CANCELAR SOLICITAÇÃO (VOO NÃO REALIZADO)
+            ✖ CANCELAR MANIFESTO (VOO NÃO REALIZADO)
           </button>
         </div>
       </div>
@@ -515,7 +515,7 @@
       API_TOKEN: "SDSPE-RPA-2026",
 
       NOME_INSTITUICAO: "SDS-PE",
-      TITULO_APP: "Logbook RPA — Controle e Autorização de Voo",
+      TITULO_APP: "Logbook RPA — Manifesto de Operação de Voo",
       WHATSAPP_AUTORIZACAO_FIXO: "",
       WHATSAPP_RELATORIO_FIXO: "",
 
@@ -586,7 +586,7 @@
     var WHATS_REL_BASE = obterWhatsBase(APP_CONFIG.WHATSAPP_RELATORIO_FIXO);
 
     // ========================================================================
-    // 1. CAIXA ALTA EM TEMPO REAL APENAS NA SOLICITAÇÃO (#etapaPreVoo)
+    // 1. CAIXA ALTA EM TEMPO REAL APENAS NO PRÉ-VOO (#etapaPreVoo)
     // ========================================================================
     function ativarCaixaAltaSolicitacao() {
       var campos = document.querySelectorAll('#etapaPreVoo input:not([type="number"]), #sarpasConfirmacao');
@@ -1207,7 +1207,7 @@
     }
 
     // ========================================================================
-    // 7. COMPOSIÇÃO DOS RELATÓRIOS WHATSAPP (COM AGL + MSL)
+    // 7. COMPOSIÇÃO DOS RELATÓRIOS WHATSAPP (MANIFESTO + AGL/MSL)
     // ========================================================================
     function formatarOrgaoUnidade(s) {
       return s.orgao + (s.unidade ? " / " + s.unidade : "");
@@ -1243,7 +1243,7 @@
 
     function montarTextoSolicitacaoWhats(s) {
       var linhas = [
-        "📋 *SOLICITAÇÃO DE AUTORIZAÇÃO DE VOO RPA*",
+        "📋 *MANIFESTO DE OPERAÇÃO DE VOO RPA*",
         "━━━━━━━━━━━━━━━━━━━━",
         "🆔 *ID Logbook:* " + s.idVoo,
         "📌 *Operação:* " + s.operacao,
@@ -1263,9 +1263,9 @@
       if (s.alertaCategoria && s.alertaCategoria.excedeu) {
         linhas.push(s.alertaCategoria.textoWhats);
       }
-      linhas.push("🕒 *Solicitado em:* " + s.dataSolicitacao);
+      linhas.push("🕒 *Registrado em:* " + s.dataSolicitacao);
       linhas.push("━━━━━━━━━━━━━━━━━━━━");
-      linhas.push("❓ *Aguardando autorização para decolagem.*");
+      linhas.push("🚀 *Manifesto emitido para ciência — pronto para decolagem.*");
       return linhas.join("\n");
     }
 
@@ -1329,7 +1329,7 @@
       var avCat = avaliarLimitesCategoriaAberta(altNum, raioStr);
       if (avCat.excedeu) {
         var prosseguirAlerta = confirm(
-          avCat.textoBanner + "\n\nDeseja prosseguir com a solicitação de autorização e registrar o alerta no Logbook?"
+          avCat.textoBanner + "\n\nDeseja prosseguir com o registro do Manifesto de Operação de Voo e gravar o alerta no Logbook?"
         );
         if (!prosseguirAlerta) return;
       }
@@ -1356,8 +1356,8 @@
 
         var dAlt = calcularDadosAltitude();
         salvarPerfilLocal();
-        btn.innerText = "REGISTRANDO SOLICITAÇÃO...";
-        setMsg("Gravando pré-voo na planilha...");
+        btn.innerText = "REGISTRANDO MANIFESTO...";
+        setMsg("Gravando manifesto na planilha...");
 
         var payload = {
           prefixo: prefixo,
@@ -1382,9 +1382,10 @@
           clima: document.getElementById("clima").value
         };
 
+        // Mantém a ação API "criarSolicitacaoVoo" para compatibilidade imediata com Código.gs v2.4
         var res = await chamarApiPost("criarSolicitacaoVoo", payload);
         if (!res || !res.ok) {
-          setMsg((res && res.mensagem) ? res.mensagem : "Erro ao registrar solicitação.");
+          setMsg((res && res.mensagem) ? res.mensagem : "Erro ao registrar manifesto.");
           return;
         }
 
@@ -1423,13 +1424,13 @@
         SESSAO.textoSolicitacao = montarTextoSolicitacaoWhats(SESSAO);
         salvarSessaoLocal();
         abrirTelaAutorizacao();
-        setMsg(res.mensagem);
+        setMsg("Manifesto " + res.idVoo + " registrado. Envie no grupo para ciência e toque em Iniciar Voo.");
         carregarDadosIniciais();
       } catch (err) {
         setMsg(formatarErroConexao(err));
       } finally {
         btn.disabled = false;
-        btn.innerText = "📋 REGISTRAR E GERAR SOLICITAÇÃO DE AUTORIZAÇÃO";
+        btn.innerText = "📋 MANIFESTO DE OPERAÇÃO DE VOO";
       }
     }
 
@@ -1490,18 +1491,18 @@
         setMsg(formatarErroConexao(err));
       } finally {
         btn.disabled = false;
-        btn.innerText = "▶ AUTORIZADO — INICIAR VOO";
+        btn.innerText = "▶ INICIAR VOO";
       }
     }
 
     async function cancelarSolicitacao() {
       if (!SESSAO) return;
-      var motivo = prompt("Informe o motivo do cancelamento da solicitação:", "Autorização negada / Condição meteorológica");
+      var motivo = prompt("Informe o motivo do cancelamento do manifesto:", "Operação abortada / Condição meteorológica");
       if (motivo === null) return;
 
       var btn = document.getElementById("btnCancelarSol");
       btn.disabled = true;
-      setMsg("Cancelando solicitação no Logbook...");
+      setMsg("Cancelando manifesto no Logbook...");
 
       try {
         var res = await chamarApiPost("cancelarSolicitacaoVoo", {
@@ -1511,7 +1512,7 @@
         SESSAO = null;
         salvarSessaoLocal();
         mostrarEtapa("PRE");
-        setMsg((res && res.mensagem) ? res.mensagem : "Solicitação cancelada.");
+        setMsg((res && res.mensagem) ? String(res.mensagem).replace("Solicitação", "Manifesto") : "Manifesto cancelado.");
         carregarDadosIniciais();
       } catch (err) {
         setMsg(formatarErroConexao(err));
@@ -1755,7 +1756,7 @@
       document.getElementById("raioOp").value = "";
       atualizarParametrosAltitude();
       mostrarEtapa("PRE");
-      setMsg("Pronto para nova solicitação de voo.");
+      setMsg("Pronto para novo Manifesto de Operação de Voo.");
     }
 
     function fecharAplicativo() {
