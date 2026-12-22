@@ -15,6 +15,9 @@
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 
+  <!-- Leaflet (Mini-Mapa Interativo Embutido) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+
   <style>
     * { box-sizing: border-box; }
     body {
@@ -62,14 +65,15 @@
     .field { display: flex; flex-direction: column; }
     .full-span { grid-column: 1 / -1; }
     label { font-size: 12.5px; color: #cbd5e1; font-weight: 600; margin-bottom: 5px; }
-    .field-hint { font-size: 11px; color: #7dd3fc; margin-top: 4px; min-height: 15px; }
+    .field-hint { font-size: 11px; color: #7dd3fc; margin-top: 4px; min-height: 15px; line-height: 1.35; }
+    .field-hint.warn { color: #fbbf24; }
     input, select, textarea, button {
       width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 8px;
       border: 1px solid #334155; font-size: 15px;
     }
     input, select, textarea { background: #0f172a; color: #f8fafc; }
-    /* Caixa alta aplicada APENAS aos campos de texto do Pré-Voo e atualização de SARPAS */
-    #etapaPreVoo input:not([type="number"]), #sarpasConfirmacao { text-transform: uppercase; }
+    /* Caixa alta aplicada APENAS aos campos de texto do Pré-Voo e atualização de SARPAS (exceto #coordsMsl e #buscaMapaInput) */
+    #etapaPreVoo input:not([type="number"]):not(#coordsMsl):not(#buscaMapaInput), #sarpasConfirmacao { text-transform: uppercase; }
     input::placeholder, textarea::placeholder { text-transform: none; color: #64748b; }
     textarea { min-height: 74px; resize: vertical; font-family: inherit; }
     input:focus, select:focus, textarea:focus { outline: none; border-color: #38bdf8; }
@@ -81,6 +85,57 @@
       width: auto; padding: 0 12px; background: #0369a1; color: #e0f2fe;
       border: 1px solid #38bdf8; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer;
     }
+    .btn-gps.ativo { background: #0284c7; border-color: #7dd3fc; box-shadow: 0 0 0 2px rgba(56,189,248,0.28); }
+
+    /* ===== MINI-MAPA INTERATIVO (LEAFLET) ===== */
+    .mapa-panel {
+      display: none; background: #0b162a; border: 1.5px solid #38bdf8; border-radius: 12px;
+      padding: 12px; margin-top: 2px;
+    }
+    .mapa-header {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      flex-wrap: wrap; margin-bottom: 8px;
+    }
+    .mapa-title {
+      font-size: 12px; font-weight: 800; color: #7dd3fc; text-transform: uppercase; letter-spacing: 0.4px;
+    }
+    .mapa-btn-mini {
+      width: auto; min-height: 32px; padding: 4px 10px; font-size: 12px; font-weight: 700;
+      border-radius: 6px; border: 1px solid #334155; background: #162032; color: #cbd5e1; cursor: pointer;
+    }
+    .mapa-btn-mini.ativo {
+      background: #0284c7; color: #fff; border-color: #38bdf8;
+    }
+    .mapa-btn-mini.fechar {
+      background: #7f1d1d; color: #fecaca; border-color: #ef4444;
+    }
+    .mapa-toolbar {
+      display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .mapa-grupo { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .mapa-busca-row { display: flex; gap: 6px; margin-bottom: 8px; }
+    .mapa-busca-row input { min-height: 36px; padding: 6px 10px; font-size: 13px; flex: 1; min-width: 0; }
+    .mapa-busca-row button { width: auto; min-height: 36px; padding: 0 12px; font-size: 12.5px; }
+    #miniMapaCanvas {
+      width: 100%; height: 310px; border-radius: 10px; border: 1px solid #2b3b55;
+      background: #0f172a; z-index: 1;
+    }
+    .mapa-hud {
+      margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: #0f172a;
+      border: 1px solid #24344d; font-size: 12px; color: #e2e8f0;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .mapa-hud-coord { font-family: monospace; color: #7dd3fc; font-weight: 700; }
+    .mapa-hud-msl { font-family: monospace; color: #4ade80; font-weight: 700; }
+    .mapa-footer-links {
+      margin-top: 6px; display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; flex-wrap: wrap; font-size: 11px; color: #94a3b8;
+    }
+    .mapa-link-ext {
+      color: #38bdf8; text-decoration: none; font-weight: 700; cursor: pointer;
+    }
+
     .alt-tatica-box {
       display: none; background: #0b162a; border: 1px solid #0284c7; border-radius: 10px;
       padding: 12px;
@@ -162,6 +217,7 @@
     .tag-st { font-weight: 700; color: #38bdf8; }
     @media (max-width: 480px) {
       .alt-tatica-grid { grid-template-columns: 1fr; }
+      #miniMapaCanvas { height: 270px; }
     }
     @media (min-width: 680px) {
       body { padding: 24px 18px; }
@@ -169,6 +225,7 @@
       .form-grid { grid-template-columns: 1fr 1fr; gap: 14px 18px; }
       .btn-row { grid-template-columns: 1fr 1fr; }
       .cronometro-valor { font-size: 52px; }
+      #miniMapaCanvas { height: 340px; }
     }
   </style>
 </head>
@@ -247,19 +304,70 @@
         <div class="field full-span">
           <label>Localização / Município / Coordenada GPS *</label>
           <div class="local-row">
-            <input id="localizacao" autocapitalize="characters" placeholder="Ex: RECIFE - BOA VIAGEM ou toque em 📍 GPS">
+            <input id="localizacao" autocapitalize="characters" placeholder="Ex: RECIFE - BOA VIAGEM ou toque em 📍 GPS / 🗺️" oninput="aoAlterarLocalizacao()">
             <button type="button" id="btnGps" class="btn-gps" onclick="capturarGps()">📍 GPS</button>
-            <button type="button" class="btn-gps" onclick="window.open('https://maps.google.com','_blank')" title="Abrir Google Maps">🗺️</button>
+            <button type="button" id="btnMapsLocal" class="btn-gps" onclick="abrirMiniMapa('localizacao')" title="Marcar ponto no Mini-Mapa">🗺️</button>
+          </div>
+          <div id="hintLocalizacao" class="field-hint">Toque em 🗺️ para marcar o ponto no mapa embutido, use 📍 GPS ou cole coordenadas/link.</div>
+        </div>
+
+        <div class="field full-span">
+          <label>Coordenadas MSL (opcional — toque no mapa, use GPS ou cole)</label>
+          <div class="local-row">
+            <input id="coordsMsl" type="text" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Toque em 🗺️ para escolher no mapa (usa Localização se vazio)" oninput="aoAlterarCoordsMsl()">
+            <button type="button" id="btnGpsMsl" class="btn-gps" onclick="capturarGpsMsl()">📍 GPS</button>
+            <button type="button" id="btnMapsMsl" class="btn-gps" onclick="abrirMiniMapa('coordsMsl')" title="Escolher ponto MSL no Mini-Mapa">🗺️</button>
+          </div>
+          <div id="hintCoordsMsl" class="field-hint">Se ficar em branco, o cálculo MSL usa automaticamente as coordenadas da Localização acima.</div>
+        </div>
+
+        <!-- ===== MINI-MAPA INTERATIVO EMBUTIDO (LEAFLET + SATÉLITE / HÍBRIDO / MAPA) ===== -->
+        <div class="field full-span">
+          <div id="painelMiniMapa" class="mapa-panel">
+            <div class="mapa-header">
+              <span class="mapa-title">🗺️ Mini-Mapa Tático — Toque no ponto para Lat/Lon + MSL</span>
+              <button type="button" class="mapa-btn-mini fechar" onclick="fecharMiniMapa()">✖ Fechar Mapa</button>
+            </div>
+
+            <div class="mapa-toolbar">
+              <div class="mapa-grupo">
+                <button type="button" id="btnAlvoLocal" class="mapa-btn-mini ativo" onclick="definirAlvoMapa('localizacao')">📍 Localização + MSL</button>
+                <button type="button" id="btnAlvoMsl" class="mapa-btn-mini" onclick="definirAlvoMapa('coordsMsl')">⛰️ Só Coordenadas MSL</button>
+              </div>
+              <div class="mapa-grupo">
+                <button type="button" id="btnCamadaHibrido" class="mapa-btn-mini ativo" onclick="trocarCamadaMapa('hibrido')">🛰️ Híbrido</button>
+                <button type="button" id="btnCamadaSatelite" class="mapa-btn-mini" onclick="trocarCamadaMapa('satelite')">🛰️ Satélite</button>
+                <button type="button" id="btnCamadaMapa" class="mapa-btn-mini" onclick="trocarCamadaMapa('mapa')">🗺️ Ruas</button>
+                <button type="button" id="btnMapaGps" class="mapa-btn-mini" onclick="centralizarMapaNoGps()">🎯 Meu GPS</button>
+              </div>
+            </div>
+
+            <div class="mapa-busca-row">
+              <input id="buscaMapaInput" type="text" autocapitalize="none" placeholder="Buscar bairro, município ou endereço (ex: Boa Viagem, Recife)..." onkeydown="aoTeclarBuscaMapa(event)">
+              <button type="button" id="btnBuscarMapa" class="btn-gps" onclick="buscarEnderecoNoMapa()">🔎 Ir</button>
+            </div>
+
+            <div id="miniMapaCanvas"></div>
+
+            <div id="mapaHud" class="mapa-hud">
+              <span id="mapaHudCoord" class="mapa-hud-coord">Toque em qualquer ponto do mapa (ou arraste o pino)</span>
+              <span id="mapaHudMsl" class="mapa-hud-msl">MSL: --</span>
+            </div>
+
+            <div class="mapa-footer-links">
+              <span id="mapaInfoRaio">O círculo de raio acompanha o campo Raio de Operação (m).</span>
+              <span class="mapa-link-ext" onclick="abrirMapsExternoAtual()">Abrir no Google Maps ↗</span>
+            </div>
           </div>
         </div>
 
         <div class="field">
           <label>Elevação do Solo (m MSL — Nível do Mar)</label>
           <div class="local-row">
-            <input id="elevacaoSoloM" type="number" min="-50" max="5000" step="1" placeholder="Automático via 📍 GPS" oninput="aoAlterarElevacaoManual()">
+            <input id="elevacaoSoloM" type="number" min="-50" max="5000" step="any" placeholder="Automático via Mapa ou 📍 GPS" oninput="aoAlterarElevacaoManual()">
             <button type="button" id="btnBuscarElev" class="btn-gps" onclick="buscarElevacaoDasCoordenadas()" title="Consultar cota MSL pelas coordenadas">⛰️ MSL</button>
           </div>
-          <div id="fonteElevacao" class="field-hint">Toque em 📍 GPS para capturar coordenadas e elevação MSL.</div>
+          <div id="fonteElevacao" class="field-hint">Toque no mini-mapa (🗺️), em 📍 GPS ou cole coordenadas para consultar o MSL.</div>
         </div>
 
         <div class="field">
@@ -288,14 +396,14 @@
               </div>
             </div>
             <div id="notaAltitudeTatica" class="alt-tatica-nota">
-              Ref. MSL/DEM no ponto de decolagem (Copernicus 90m). Confirmar QNH e separação vertical na fonia com aeronave tripulada.
+              Ref. MSL/DEM no ponto indicado (Copernicus DEM 90m via Open-Meteo). Confirmar QNH e separação vertical na fonia com aeronave tripulada.
             </div>
           </div>
         </div>
 
         <div class="field">
           <label id="lblRaio">Raio de Operação (m)</label>
-          <input id="raioOp" type="number" min="10" max="20000" step="10" placeholder="Ex: 250" oninput="atualizarAlertaCategoriaAberta()">
+          <input id="raioOp" type="number" min="10" max="20000" step="10" placeholder="Ex: 250" oninput="aoAlterarRaioOp()">
         </div>
 
         <div class="field">
@@ -506,6 +614,9 @@
     </div>
   </div>
 
+  <!-- Leaflet JS (defer não bloqueia abertura offline) -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
   <script>
     // ========================================================================
     // 0. CONFIGURAÇÃO DO PWA (CONFIRA SE A URL /exec É A SUA IMPLANTAÇÃO ATIVA)
@@ -518,6 +629,10 @@
       TITULO_APP: "Logbook RPA — Manifesto de Operação de Voo",
       WHATSAPP_AUTORIZACAO_FIXO: "",
       WHATSAPP_RELATORIO_FIXO: "",
+
+      // Centro inicial padrão do mini-mapa (Recife - PE)
+      MAPA_CENTRO_PADRAO: [-8.047562, -34.877001],
+      MAPA_ZOOM_PADRAO: 12,
 
       LIMITE_ALTITUDE_ABERTA_FT: 400,
       LIMITE_ALTITUDE_ABERTA_M: 120,
@@ -570,10 +685,24 @@
     var ULTIMO_RELATORIO_FINAL = "";
     var RELATORIO_FINAL_ENVIADO = false;
     var FONTE_ELEVACAO_ATUAL = "";
+    var COORD_MSL_REF_ATUAL = "";
+    var COORD_MSL_ELEV_OBTIDA = "";
+    var debounceMslTimer = null;
+    var debounceLocalTimer = null;
     var intervaloTimer = null;
     var intervaloRelogio = null;
     var enviando = false;
     var deferredInstallPrompt = null;
+
+    // Estado do Mini-Mapa Leaflet
+    var MAPA_LEAFLET = null;
+    var MAPA_MARKER = null;
+    var MAPA_CIRCULO = null;
+    var MAPA_CAMADAS = null;
+    var MAPA_CAMADA_ATIVA = "hibrido";
+    var MAPA_ALVO = "localizacao"; // "localizacao" | "coordsMsl"
+    var MAPA_ABERTO = false;
+    var MAPA_ULTIMA_COORD = null;
 
     function obterWhatsBase(numeroFixo) {
       var limpo = String(numeroFixo || "").replace(/\D/g, "");
@@ -586,10 +715,10 @@
     var WHATS_REL_BASE = obterWhatsBase(APP_CONFIG.WHATSAPP_RELATORIO_FIXO);
 
     // ========================================================================
-    // 1. CAIXA ALTA EM TEMPO REAL APENAS NO PRÉ-VOO (#etapaPreVoo)
+    // 1. CAIXA ALTA EM TEMPO REAL APENAS NO PRÉ-VOO (exceto #coordsMsl e #buscaMapaInput)
     // ========================================================================
     function ativarCaixaAltaSolicitacao() {
-      var campos = document.querySelectorAll('#etapaPreVoo input:not([type="number"]), #sarpasConfirmacao');
+      var campos = document.querySelectorAll('#etapaPreVoo input:not([type="number"]):not(#coordsMsl):not(#buscaMapaInput), #sarpasConfirmacao');
       campos.forEach(function(el) {
         el.setAttribute("autocapitalize", "characters");
         el.addEventListener("input", function() {
@@ -618,7 +747,7 @@
     function formatarErroConexao(err) {
       var msg = (err && err.message) ? err.message : String(err || "Erro desconhecido");
       if (msg.indexOf("Failed to fetch") !== -1 || msg.indexOf("Load failed") !== -1) {
-        return "Falha de conexão com a planilha (CORS/Permissão). No Apps Script, confira se a implantação está publicada em NOVA VERSÃO (Código.gs v2.4), Executar como 'Eu' e Quem pode acessar 'Qualquer pessoa'.";
+        return "Falha de conexão com a planilha (CORS/Permissão). No Apps Script, confira se a implantação está publicada em NOVA VERSÃO (Código.gs v2.4.1), Executar como 'Eu' e Quem pode acessar 'Qualquer pessoa'.";
       }
       return msg;
     }
@@ -839,13 +968,15 @@
       box.style.display = "block";
 
       document.getElementById("valElevSoloM").innerText = d.temElev ? (d.elevM + " m") : "Não inf.";
-      document.getElementById("valElevSoloFt").innerText = d.temElev ? (d.elevFt + " ft MSL") : "Toque 📍 GPS";
+      document.getElementById("valElevSoloFt").innerText = d.temElev ? (d.elevFt + " ft MSL") : "Mapa / GPS";
 
       document.getElementById("valAltAglM").innerText = d.temAlt ? (d.altAglM + " m") : "-- m";
       document.getElementById("valAltAglFt").innerText = d.temAlt ? (d.altAglFt + " ft AGL") : "Digite AGL";
 
       document.getElementById("valAltMslFt").innerText = d.temMsl ? (d.altMslFt + " ft MSL") : "Aguardando";
       document.getElementById("valAltMslM").innerText = d.temMsl ? (d.altMslM + " m MSL") : "Elev. + AGL";
+
+      atualizarHudMiniMapa();
     }
 
     function aoAlterarElevacaoManual() {
@@ -853,10 +984,14 @@
       var hint = document.getElementById("fonteElevacao");
       if (v !== "" && !isNaN(Number(v))) {
         FONTE_ELEVACAO_ATUAL = "Manual";
+        COORD_MSL_ELEV_OBTIDA = "";
+        hint.className = "field-hint";
         hint.innerText = "Elevação informada manualmente (" + metrosParaPes(Number(v)) + " ft MSL).";
       } else {
         FONTE_ELEVACAO_ATUAL = "";
-        hint.innerText = "Toque em 📍 GPS para capturar coordenadas e elevação MSL.";
+        COORD_MSL_ELEV_OBTIDA = "";
+        hint.className = "field-hint";
+        hint.innerText = "Toque no mini-mapa (🗺️), em 📍 GPS ou cole coordenadas para consultar o MSL.";
       }
       atualizarPainelAltitudes();
     }
@@ -864,6 +999,11 @@
     function atualizarParametrosAltitude() {
       atualizarAlertaCategoriaAberta();
       atualizarPainelAltitudes();
+    }
+
+    function aoAlterarRaioOp() {
+      atualizarAlertaCategoriaAberta();
+      atualizarCirculoRaioMapa();
     }
 
     function avaliarLimitesCategoriaAberta(altVal, raioVal) {
@@ -1064,8 +1204,504 @@
     }
 
     // ========================================================================
-    // 6. GPS + CONSULTA AUTOMÁTICA DE ELEVAÇÃO DO SOLO (MSL / COPERNICUS DEM)
+    // 6. PARSER DE COORDENADAS / LINKS GOOGLE MAPS + GPS + ELEVAÇÃO MSL
     // ========================================================================
+    function validarCoords(lat, lon) {
+      if (isNaN(lat) || isNaN(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+      return {
+        lat: Number(lat.toFixed(6)),
+        lon: Number(lon.toFixed(6)),
+        texto: lat.toFixed(6) + ", " + lon.toFixed(6)
+      };
+    }
+
+    function ehLinkEncurtadoMaps(texto) {
+      return /(?:maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/maps)/i.test(String(texto || ""));
+    }
+
+    function converterGmsParaDecimal(graus, mins, segs, dir) {
+      var val = Math.abs(Number(graus)) + (Number(mins) / 60) + (Number(segs) / 3600);
+      var d = String(dir || "").toUpperCase();
+      if (d === "S" || d === "W" || d === "O") val = -val;
+      return val;
+    }
+
+    function extrairCoordenadasTexto(texto) {
+      var raw = String(texto || "").trim();
+      if (!raw) return null;
+
+      var dec;
+      try { dec = decodeURIComponent(raw); } catch (e) { dec = raw; }
+
+      var m;
+
+      // 1. Pino exato de URL longa do Google Maps (!3dLAT!4dLON)
+      m = dec.match(/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/i);
+      if (m) return validarCoords(Number(m[1]), Number(m[2]));
+
+      // 2. Parâmetros comuns de URL do Google Maps (?q=, ?query=, ?ll=, ?center=, ?destination=, ?loc=)
+      m = dec.match(/[?&](?:q|query|ll|center|destination|loc)=(-?\d{1,2}\.\d+)(?:,|\s|\+)+(-?\d{1,3}\.\d+)/i);
+      if (m) return validarCoords(Number(m[1]), Number(m[2]));
+
+      // 3. Caminho /maps/search/ ou /maps/place/
+      m = dec.match(/\/(?:search|place)\/(-?\d{1,2}\.\d+)(?:,|\s|\+)+(-?\d{1,3}\.\d+)/i);
+      if (m) return validarCoords(Number(m[1]), Number(m[2]));
+
+      // 4. Graus, Minutos e Segundos (GMS/DMS), ex: 8°07'18.0"S 34°54'04.4"W (prioriza sobre @ viewport do Maps)
+      m = dec.match(/(\d{1,2})\s*[°º]\s*(\d{1,2})\s*['’]\s*(\d{1,2}(?:[.,]\d+)?)\s*(?:["”]|''|’’)?\s*([NS])[\s,;+]+(\d{1,3})\s*[°º]\s*(\d{1,2})\s*['’]\s*(\d{1,2}(?:[.,]\d+)?)\s*(?:["”]|''|’’)?\s*([EWOL])/i);
+      if (m) {
+        var latDms = converterGmsParaDecimal(m[1], m[2], m[3].replace(",", "."), m[4]);
+        var lonDms = converterGmsParaDecimal(m[5], m[6], m[7].replace(",", "."), m[8]);
+        return validarCoords(latDms, lonDms);
+      }
+
+      // 5. Centro da visualização em URL do Google Maps (@LAT,LON)
+      m = dec.match(/@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/);
+      if (m) return validarCoords(Number(m[1]), Number(m[2]));
+
+      // 6. Graus decimais com vírgula decimal separados por ponto e vírgula (ex: -8,121669; -34,901234)
+      m = dec.match(/(-?\d{1,2},\d{3,})\s*;\s*(-?\d{1,3},\d{3,})/);
+      if (m) return validarCoords(Number(m[1].replace(",", ".")), Number(m[2].replace(",", ".")));
+
+      // 7. Graus decimais padrão separados por vírgula ou espaço (ex: -8.121669, -34.901234)
+      m = dec.match(/(-?\d{1,2}\.\d{3,})\s*(?:,|\s)+\s*(-?\d{1,3}\.\d{3,})/);
+      if (m) return validarCoords(Number(m[1]), Number(m[2]));
+
+      return null;
+    }
+
+    function obterCoordsParaMsl() {
+      var cMsl = extrairCoordenadasTexto(document.getElementById("coordsMsl").value);
+      if (cMsl) return { coords: cMsl, origem: "coordsMsl" };
+      var cLoc = extrairCoordenadasTexto(document.getElementById("localizacao").value);
+      if (cLoc) return { coords: cLoc, origem: "localizacao" };
+      return null;
+    }
+
+    function aplicarCoordEmLocalizacao(coordTexto) {
+      var inp = document.getElementById("localizacao");
+      var atual = inp.value.trim().toUpperCase();
+      if (!atual || /^https?:\/\//i.test(atual) || /^-?\d{1,2}\.\d{3,}\s*,\s*-?\d{1,3}\.\d{3,}$/.test(atual)) {
+        inp.value = coordTexto;
+      } else if (/\(-?\d{1,2}\.\d{3,}\s*,\s*-?\d{1,3}\.\d{3,}\)/.test(atual)) {
+        inp.value = atual.replace(/\(-?\d{1,2}\.\d{3,}\s*,\s*-?\d{1,3}\.\d{3,}\)/, "(" + coordTexto + ")");
+      } else {
+        inp.value = atual + " (" + coordTexto + ")";
+      }
+      var hintLoc = document.getElementById("hintLocalizacao");
+      hintLoc.className = "field-hint";
+      hintLoc.innerText = "✅ Coordenadas selecionadas: " + coordTexto + ".";
+    }
+
+    // ========================================================================
+    // 6B. MINI-MAPA INTERATIVO EMBUTIDO (LEAFLET + SATÉLITE / HÍBRIDO / MAPA)
+    // ========================================================================
+    function garantirMiniMapaInicializado() {
+      if (MAPA_LEAFLET) return true;
+      if (typeof L === "undefined") {
+        setMsg("Mapa interativo indisponível offline (biblioteca Leaflet requer internet no primeiro carregamento). Use 📍 GPS ou digite as coordenadas.");
+        return false;
+      }
+
+      var centro = APP_CONFIG.MAPA_CENTRO_PADRAO;
+      var zoom = APP_CONFIG.MAPA_ZOOM_PADRAO;
+      var existente = obterCoordsParaMsl();
+      if (existente) {
+        centro = [existente.coords.lat, existente.coords.lon];
+        zoom = 16;
+      }
+
+      MAPA_LEAFLET = L.map("miniMapaCanvas", {
+        center: centro,
+        zoom: zoom,
+        zoomControl: true
+      });
+
+      // Camadas gratuitas sem chave de API: Satélite Esri, Híbrido (Satélite + Rótulos), Ruas OSM
+      var satBase = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        { maxZoom: 19, attribution: "Esri World Imagery" }
+      );
+      var rotulosOverlay = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+        { maxZoom: 19, opacity: 0.9 }
+      );
+      var viasOverlay = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",
+        { maxZoom: 19, opacity: 0.65 }
+      );
+      var satPuro = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        { maxZoom: 19, attribution: "Esri World Imagery" }
+      );
+      var osmRuas = L.tileLayer(
+        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        { maxZoom: 19, attribution: "© OpenStreetMap" }
+      );
+
+      MAPA_CAMADAS = {
+        hibrido: L.layerGroup([satBase, viasOverlay, rotulosOverlay]),
+        satelite: satPuro,
+        mapa: osmRuas
+      };
+
+      MAPA_CAMADAS[MAPA_CAMADA_ATIVA].addTo(MAPA_LEAFLET);
+
+      MAPA_LEAFLET.on("click", function(e) {
+        selecionarPontoNoMapa(e.latlng.lat, e.latlng.lng, true);
+      });
+
+      if (existente) {
+        posicionarMarcadorMapa(existente.coords.lat, existente.coords.lon, false);
+      }
+
+      return true;
+    }
+
+    function atualizarBotoesMapaUI() {
+      var btnLocal = document.getElementById("btnMapsLocal");
+      var btnMsl = document.getElementById("btnMapsMsl");
+      if (btnLocal) btnLocal.classList.toggle("ativo", MAPA_ABERTO && MAPA_ALVO === "localizacao");
+      if (btnMsl) btnMsl.classList.toggle("ativo", MAPA_ABERTO && MAPA_ALVO === "coordsMsl");
+
+      var bAlvoLoc = document.getElementById("btnAlvoLocal");
+      var bAlvoMsl = document.getElementById("btnAlvoMsl");
+      if (bAlvoLoc) bAlvoLoc.classList.toggle("ativo", MAPA_ALVO === "localizacao");
+      if (bAlvoMsl) bAlvoMsl.classList.toggle("ativo", MAPA_ALVO === "coordsMsl");
+
+      var bHib = document.getElementById("btnCamadaHibrido");
+      var bSat = document.getElementById("btnCamadaSatelite");
+      var bMap = document.getElementById("btnCamadaMapa");
+      if (bHib) bHib.classList.toggle("ativo", MAPA_CAMADA_ATIVA === "hibrido");
+      if (bSat) bSat.classList.toggle("ativo", MAPA_CAMADA_ATIVA === "satelite");
+      if (bMap) bMap.classList.toggle("ativo", MAPA_CAMADA_ATIVA === "mapa");
+    }
+
+    function definirAlvoMapa(alvo) {
+      MAPA_ALVO = (alvo === "coordsMsl") ? "coordsMsl" : "localizacao";
+      atualizarBotoesMapaUI();
+      var infoAlvo = MAPA_ALVO === "coordsMsl"
+        ? "Modo ativo: o toque no mapa preencherá apenas Coordenadas MSL + Elevação."
+        : "Modo ativo: o toque no mapa preencherá Localização + Elevação MSL.";
+      setMsg(infoAlvo);
+    }
+
+    function trocarCamadaMapa(nome) {
+      if (!MAPA_CAMADAS || !MAPA_CAMADAS[nome] || !MAPA_LEAFLET) return;
+      if (MAPA_CAMADAS[MAPA_CAMADA_ATIVA]) {
+        MAPA_LEAFLET.removeLayer(MAPA_CAMADAS[MAPA_CAMADA_ATIVA]);
+      }
+      MAPA_CAMADA_ATIVA = nome;
+      MAPA_CAMADAS[MAPA_CAMADA_ATIVA].addTo(MAPA_LEAFLET);
+      atualizarBotoesMapaUI();
+    }
+
+    function abrirMiniMapa(alvo) {
+      var painel = document.getElementById("painelMiniMapa");
+      // Se já está aberto no mesmo alvo, recolhe (toggle prático)
+      if (MAPA_ABERTO && MAPA_ALVO === alvo) {
+        fecharMiniMapa();
+        return;
+      }
+
+      MAPA_ALVO = (alvo === "coordsMsl") ? "coordsMsl" : "localizacao";
+      painel.style.display = "block";
+      MAPA_ABERTO = true;
+      atualizarBotoesMapaUI();
+
+      if (!garantirMiniMapaInicializado()) {
+        painel.style.display = "none";
+        MAPA_ABERTO = false;
+        atualizarBotoesMapaUI();
+        return;
+      }
+
+      // Sincroniza o marcador com coordenadas existentes no campo alvo (ou no outro campo)
+      var cAlvo = extrairCoordenadasTexto(document.getElementById(MAPA_ALVO).value);
+      var cFallback = cAlvo || (obterCoordsParaMsl() ? obterCoordsParaMsl().coords : null);
+
+      setTimeout(function() {
+        if (!MAPA_LEAFLET) return;
+        MAPA_LEAFLET.invalidateSize();
+        if (cFallback) {
+          posicionarMarcadorMapa(cFallback.lat, cFallback.lon, true);
+        }
+        atualizarHudMiniMapa();
+      }, 150);
+
+      painel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      setMsg(MAPA_ALVO === "coordsMsl"
+        ? "Mini-mapa aberto (ponto MSL): toque no mapa para capturar Lat/Lon + elevação MSL."
+        : "Mini-mapa aberto (Localização + MSL): toque no mapa para capturar Lat/Lon + elevação MSL.");
+    }
+
+    function fecharMiniMapa() {
+      document.getElementById("painelMiniMapa").style.display = "none";
+      MAPA_ABERTO = false;
+      atualizarBotoesMapaUI();
+    }
+
+    function atualizarCirculoRaioMapa() {
+      if (!MAPA_LEAFLET || !MAPA_ULTIMA_COORD) return;
+      var raioVal = Number(String(document.getElementById("raioOp").value || "").trim().replace(",", "."));
+      var infoEl = document.getElementById("mapaInfoRaio");
+
+      if (MAPA_CIRCULO) {
+        MAPA_LEAFLET.removeLayer(MAPA_CIRCULO);
+        MAPA_CIRCULO = null;
+      }
+
+      if (!isNaN(raioVal) && raioVal >= 10) {
+        var excedeu = raioVal > APP_CONFIG.LIMITE_RAIO_ABERTA_M;
+        MAPA_CIRCULO = L.circle([MAPA_ULTIMA_COORD.lat, MAPA_ULTIMA_COORD.lon], {
+          radius: raioVal,
+          color: excedeu ? "#ef4444" : "#38bdf8",
+          fillColor: excedeu ? "#ef4444" : "#38bdf8",
+          fillOpacity: 0.14,
+          weight: 2
+        }).addTo(MAPA_LEAFLET);
+        infoEl.innerText = "Raio plotado: " + raioVal + " m" + (excedeu ? " (fora da Cat. Aberta)" : " (Cat. Aberta)");
+      } else {
+        infoEl.innerText = "O círculo de raio acompanha o campo Raio de Operação (m).";
+      }
+    }
+
+    function posicionarMarcadorMapa(lat, lon, centralizar) {
+      if (!MAPA_LEAFLET) return;
+      var c = validarCoords(lat, lon);
+      if (!c) return;
+      MAPA_ULTIMA_COORD = c;
+
+      if (!MAPA_MARKER) {
+        MAPA_MARKER = L.marker([c.lat, c.lon], { draggable: true }).addTo(MAPA_LEAFLET);
+        MAPA_MARKER.on("dragend", function(ev) {
+          var p = ev.target.getLatLng();
+          selecionarPontoNoMapa(p.lat, p.lng, false);
+        });
+      } else {
+        MAPA_MARKER.setLatLng([c.lat, c.lon]);
+      }
+
+      if (centralizar) {
+        var zoomAlvo = Math.max(MAPA_LEAFLET.getZoom(), 16);
+        MAPA_LEAFLET.setView([c.lat, c.lon], zoomAlvo);
+      }
+
+      atualizarCirculoRaioMapa();
+      atualizarHudMiniMapa();
+    }
+
+    function atualizarHudMiniMapa() {
+      var hudCoord = document.getElementById("mapaHudCoord");
+      var hudMsl = document.getElementById("mapaHudMsl");
+      if (!hudCoord || !hudMsl) return;
+
+      if (MAPA_ULTIMA_COORD) {
+        hudCoord.innerText = "📍 " + MAPA_ULTIMA_COORD.texto;
+      } else {
+        hudCoord.innerText = "Toque em qualquer ponto do mapa (ou arraste o pino)";
+      }
+
+      var d = calcularDadosAltitude();
+      if (d.temElev && d.temMsl) {
+        hudMsl.innerText = "Solo: " + d.elevM + "m (" + d.elevFt + "ft) | Teto: " + d.altMslFt + "ft MSL";
+      } else if (d.temElev) {
+        hudMsl.innerText = "Solo: " + d.elevM + "m (" + d.elevFt + "ft MSL)";
+      } else {
+        hudMsl.innerText = "MSL: --";
+      }
+    }
+
+    async function selecionarPontoNoMapa(lat, lon, centralizar) {
+      var c = validarCoords(lat, lon);
+      if (!c) return;
+
+      posicionarMarcadorMapa(c.lat, c.lon, centralizar);
+
+      if (MAPA_ALVO === "coordsMsl") {
+        document.getElementById("coordsMsl").value = c.texto;
+        COORD_MSL_REF_ATUAL = c.texto;
+        var hintMsl = document.getElementById("hintCoordsMsl");
+        hintMsl.className = "field-hint";
+        hintMsl.innerText = "✅ Ponto MSL (mapa): " + c.texto + " — consultando elevação...";
+      } else {
+        aplicarCoordEmLocalizacao(c.texto);
+        // Se o usuário marcou Localização + MSL, limpa Coordenadas MSL separado apenas se o alvo for sincronizado
+        if (!document.getElementById("coordsMsl").value.trim()) {
+          COORD_MSL_REF_ATUAL = c.texto;
+        } else {
+          document.getElementById("coordsMsl").value = c.texto;
+          COORD_MSL_REF_ATUAL = c.texto;
+        }
+      }
+
+      document.getElementById("mapaHudMsl").innerText = "Consultando MSL...";
+      var elev = await preencherElevacaoPorLatLon(c.lat, c.lon, null, c.texto);
+      atualizarHudMiniMapa();
+
+      if (elev !== null) {
+        if (MAPA_ALVO === "coordsMsl") {
+          document.getElementById("hintCoordsMsl").innerText =
+            "✅ Ponto MSL (mapa): " + c.texto + " (" + elev + " m / " + metrosParaPes(elev) + " ft MSL).";
+        }
+        setMsg("Ponto marcado no mapa: " + c.texto + " | Solo: " + elev + " m (" + metrosParaPes(elev) + " ft MSL).");
+      } else {
+        setMsg("Ponto marcado no mapa: " + c.texto + ".");
+      }
+    }
+
+    async function centralizarMapaNoGps() {
+      var btn = document.getElementById("btnMapaGps");
+      btn.disabled = true;
+      btn.innerText = "⏳ GPS...";
+      try {
+        var pos = await obterPosicaoAtualDetalhada();
+        if (MAPA_LEAFLET) {
+          MAPA_LEAFLET.setView([pos.lat, pos.lon], 17);
+        }
+        await selecionarPontoNoMapa(pos.lat, pos.lon, true);
+      } catch (err) {
+        setMsg(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "🎯 Meu GPS";
+      }
+    }
+
+    function aoTeclarBuscaMapa(e) {
+      if (e && e.key === "Enter") {
+        e.preventDefault();
+        buscarEnderecoNoMapa();
+      }
+    }
+
+    async function buscarEnderecoNoMapa() {
+      var termo = document.getElementById("buscaMapaInput").value.trim();
+      if (!termo) return;
+
+      // Se o usuário digitou ou colou coordenadas/link direto na busca do mapa, pula direto para o ponto
+      var coordsDiretas = extrairCoordenadasTexto(termo);
+      if (coordsDiretas) {
+        if (MAPA_LEAFLET) MAPA_LEAFLET.setView([coordsDiretas.lat, coordsDiretas.lon], 16);
+        await selecionarPontoNoMapa(coordsDiretas.lat, coordsDiretas.lon, true);
+        return;
+      }
+
+      if (!navigator.onLine) {
+        setMsg("Busca por endereço requer internet. Offline, use 🎯 Meu GPS ou digite lat, lon.");
+        return;
+      }
+
+      var btn = document.getElementById("btnBuscarMapa");
+      btn.disabled = true;
+      btn.innerText = "⏳";
+      setMsg("Buscando local no mapa...");
+
+      try {
+        var url = "https://nominatim.openstreetmap.org/search?format=json&countrycodes=br&limit=1&q=" + encodeURIComponent(termo);
+        var resp = await fetch(url, { headers: { "Accept": "application/json" } });
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        var lista = await resp.json();
+        if (lista && lista.length > 0) {
+          var lat = Number(lista[0].lat);
+          var lon = Number(lista[0].lon);
+          if (MAPA_LEAFLET) MAPA_LEAFLET.setView([lat, lon], 16);
+          await selecionarPontoNoMapa(lat, lon, true);
+        } else {
+          setMsg("Local não encontrado na busca. Tente incluir cidade/estado (ex: Boa Viagem, Recife PE) ou toque diretamente no mapa.");
+        }
+      } catch (err) {
+        setMsg("Não foi possível buscar o endereço agora. Navegue manualmente e toque no ponto desejado no mapa.");
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "🔎 Ir";
+      }
+    }
+
+    function abrirMapsExternoAtual() {
+      var c = MAPA_ULTIMA_COORD || (obterCoordsParaMsl() ? obterCoordsParaMsl().coords : null);
+      var url = c
+        ? ("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(c.texto))
+        : "https://maps.google.com";
+      window.open(url, "_blank", "noopener");
+    }
+
+    function aoAlterarLocalizacao() {
+      var val = document.getElementById("localizacao").value;
+      var hint = document.getElementById("hintLocalizacao");
+
+      if (debounceLocalTimer) { clearTimeout(debounceLocalTimer); debounceLocalTimer = null; }
+
+      if (ehLinkEncurtadoMaps(val) && !extrairCoordenadasTexto(val)) {
+        hint.className = "field-hint warn";
+        hint.innerText = "⚠️ Link encurtado (maps.app.goo.gl) não pode ser expandido no app. Use o mini-mapa (🗺️) ou copie os números (lat, lon).";
+        return;
+      }
+
+      var coords = extrairCoordenadasTexto(val);
+      if (coords) {
+        hint.className = "field-hint";
+        hint.innerText = "✅ Coordenadas detectadas: " + coords.texto + ".";
+        if (MAPA_ABERTO && MAPA_ALVO === "localizacao") {
+          posicionarMarcadorMapa(coords.lat, coords.lon, true);
+        }
+        if (!extrairCoordenadasTexto(document.getElementById("coordsMsl").value)) {
+          debounceLocalTimer = setTimeout(function() {
+            preencherElevacaoPorLatLon(coords.lat, coords.lon, null, coords.texto);
+          }, 700);
+        }
+      } else {
+        hint.className = "field-hint";
+        hint.innerText = "Toque em 🗺️ para marcar o ponto no mapa embutido, use 📍 GPS ou cole coordenadas/link.";
+      }
+    }
+
+    function aoAlterarCoordsMsl() {
+      var val = document.getElementById("coordsMsl").value;
+      var hint = document.getElementById("hintCoordsMsl");
+
+      if (debounceMslTimer) { clearTimeout(debounceMslTimer); debounceMslTimer = null; }
+
+      if (!val.trim()) {
+        COORD_MSL_REF_ATUAL = "";
+        COORD_MSL_ELEV_OBTIDA = "";
+        hint.className = "field-hint";
+        hint.innerText = "Se ficar em branco, o cálculo MSL usa automaticamente as coordenadas da Localização acima.";
+        return;
+      }
+
+      if (ehLinkEncurtadoMaps(val) && !extrairCoordenadasTexto(val)) {
+        COORD_MSL_REF_ATUAL = "";
+        COORD_MSL_ELEV_OBTIDA = "";
+        hint.className = "field-hint warn";
+        hint.innerText = "⚠️ Link encurtado (maps.app.goo.gl) bloqueado no navegador. Use o mini-mapa (🗺️) ou cole lat, lon.";
+        return;
+      }
+
+      var coords = extrairCoordenadasTexto(val);
+      if (coords) {
+        COORD_MSL_REF_ATUAL = coords.texto;
+        COORD_MSL_ELEV_OBTIDA = "";
+        hint.className = "field-hint";
+        hint.innerText = "✅ Ponto MSL identificado: " + coords.texto + " — buscando elevação...";
+        if (MAPA_ABERTO) {
+          posicionarMarcadorMapa(coords.lat, coords.lon, true);
+        }
+        debounceMslTimer = setTimeout(function() {
+          preencherElevacaoPorLatLon(coords.lat, coords.lon, null, coords.texto).then(function(elev) {
+            if (elev !== null) {
+              hint.innerText = "✅ Ponto MSL: " + coords.texto + " (" + elev + " m / " + metrosParaPes(elev) + " ft MSL).";
+            }
+          });
+        }, 650);
+      } else {
+        COORD_MSL_REF_ATUAL = "";
+        COORD_MSL_ELEV_OBTIDA = "";
+        hint.className = "field-hint warn";
+        hint.innerText = "Formato não reconhecido. Use o mini-mapa (🗺️) ou cole lat, lon (ex: -8.121669, -34.901234).";
+      }
+    }
+
     function obterPosicaoAtualDetalhada() {
       return new Promise(function(resolve, reject) {
         if (!navigator.geolocation) {
@@ -1092,8 +1728,8 @@
               function(pos2) { resolve(montarObjetoPos(pos2)); },
               function(err2) {
                 reject(new Error(err2.code === 1
-                  ? "GPS bloqueado pelo navegador. Libere a permissão de localização ou use 🗺️ Maps."
-                  : "Sinal GPS indisponível. Digite o local ou use 🗺️ Maps."));
+                  ? "GPS bloqueado pelo navegador. Libere a permissão de localização ou use o mini-mapa 🗺️."
+                  : "Sinal GPS indisponível. Digite o local ou use o mini-mapa 🗺️."));
               },
               { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 }
             );
@@ -1121,26 +1757,21 @@
       }
     }
 
-    function extrairCoordenadasTexto(texto) {
-      var m = String(texto || "").match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/);
-      if (!m) return null;
-      var lat = Number(m[1]);
-      var lon = Number(m[2]);
-      if (isNaN(lat) || isNaN(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
-      return { lat: lat, lon: lon };
-    }
-
-    async function preencherElevacaoPorLatLon(lat, lon, altGpsFallback) {
+    async function preencherElevacaoPorLatLon(lat, lon, altGpsFallback, coordsTexto) {
       var inpElev = document.getElementById("elevacaoSoloM");
       var hint = document.getElementById("fonteElevacao");
+      hint.className = "field-hint";
       hint.innerText = "Consultando elevação MSL (Copernicus DEM)...";
+
+      if (coordsTexto) COORD_MSL_REF_ATUAL = coordsTexto;
 
       if (navigator.onLine) {
         try {
           var elevDem = await consultarElevacaoDem(lat, lon);
           inpElev.value = elevDem;
           FONTE_ELEVACAO_ATUAL = "Copernicus DEM";
-          hint.innerText = "✅ Solo a " + elevDem + " m (" + metrosParaPes(elevDem) + " ft MSL) • Fonte: Copernicus DEM 90m.";
+          COORD_MSL_ELEV_OBTIDA = coordsTexto || "";
+          hint.innerText = "✅ Solo a " + elevDem + " m (" + metrosParaPes(elevDem) + " ft MSL) • Fonte: Copernicus DEM 90m (Open-Meteo).";
           atualizarPainelAltitudes();
           return elevDem;
         } catch (e) {}
@@ -1149,11 +1780,15 @@
       if (altGpsFallback !== null && altGpsFallback !== undefined) {
         inpElev.value = altGpsFallback;
         FONTE_ELEVACAO_ATUAL = "GPS dispositivo";
+        COORD_MSL_ELEV_OBTIDA = coordsTexto || "";
+        hint.className = "field-hint warn";
         hint.innerText = "⚠️ Offline: solo a " + altGpsFallback + " m (" + metrosParaPes(altGpsFallback) + " ft) via GPS do aparelho (aprox.).";
         atualizarPainelAltitudes();
         return altGpsFallback;
       }
 
+      COORD_MSL_ELEV_OBTIDA = "";
+      hint.className = "field-hint warn";
       hint.innerText = "⚠️ Sem sinal para consultar MSL. Informe a elevação do solo manualmente se desejar.";
       atualizarPainelAltitudes();
       return null;
@@ -1161,22 +1796,62 @@
 
     async function capturarGps() {
       var btn = document.getElementById("btnGps");
-      var inp = document.getElementById("localizacao");
       btn.disabled = true;
       btn.innerText = "⏳";
       setMsg("Capturando coordenadas GPS e elevação MSL...");
 
       try {
         var pos = await obterPosicaoAtualDetalhada();
-        var atual = inp.value.trim().toUpperCase();
-        if (atual && atual.indexOf(pos.texto) === -1) inp.value = atual + " (" + pos.texto + ")";
-        else if (!atual) inp.value = pos.texto;
+        aplicarCoordEmLocalizacao(pos.texto);
 
-        var elev = await preencherElevacaoPorLatLon(pos.lat, pos.lon, pos.altGps);
-        if (elev !== null) {
-          setMsg("GPS capturado: " + pos.texto + " | Solo: " + elev + " m (" + metrosParaPes(elev) + " ft MSL).");
+        if (MAPA_ABERTO) {
+          posicionarMarcadorMapa(pos.lat, pos.lon, true);
+        }
+
+        var usarLocalParaMsl = !extrairCoordenadasTexto(document.getElementById("coordsMsl").value);
+        if (usarLocalParaMsl) {
+          var elev = await preencherElevacaoPorLatLon(pos.lat, pos.lon, pos.altGps, pos.texto);
+          if (elev !== null) {
+            setMsg("GPS capturado: " + pos.texto + " | Solo: " + elev + " m (" + metrosParaPes(elev) + " ft MSL).");
+          } else {
+            setMsg("GPS capturado: " + pos.texto + ".");
+          }
         } else {
-          setMsg("GPS capturado: " + pos.texto + ".");
+          setMsg("GPS da localização capturado: " + pos.texto + " (elevação MSL mantida pelo ponto específico).");
+        }
+      } catch (err) {
+        setMsg(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "📍 GPS";
+      }
+    }
+
+    async function capturarGpsMsl() {
+      var btn = document.getElementById("btnGpsMsl");
+      var inpMsl = document.getElementById("coordsMsl");
+      var hintMsl = document.getElementById("hintCoordsMsl");
+      btn.disabled = true;
+      btn.innerText = "⏳";
+      setMsg("Capturando coordenadas GPS para cálculo MSL...");
+
+      try {
+        var pos = await obterPosicaoAtualDetalhada();
+        inpMsl.value = pos.texto;
+        COORD_MSL_REF_ATUAL = pos.texto;
+
+        if (MAPA_ABERTO) {
+          posicionarMarcadorMapa(pos.lat, pos.lon, true);
+        }
+
+        var elev = await preencherElevacaoPorLatLon(pos.lat, pos.lon, pos.altGps, pos.texto);
+        hintMsl.className = "field-hint";
+        if (elev !== null) {
+          hintMsl.innerText = "✅ Ponto MSL (GPS): " + pos.texto + " (" + elev + " m / " + metrosParaPes(elev) + " ft MSL).";
+          setMsg("Ponto MSL capturado: " + pos.texto + " | Solo: " + elev + " m (" + metrosParaPes(elev) + " ft MSL).");
+        } else {
+          hintMsl.innerText = "✅ Ponto MSL (GPS): " + pos.texto + ".";
+          setMsg("Ponto MSL capturado: " + pos.texto + ".");
         }
       } catch (err) {
         setMsg(err.message);
@@ -1188,17 +1863,22 @@
 
     async function buscarElevacaoDasCoordenadas() {
       var btn = document.getElementById("btnBuscarElev");
-      var coords = extrairCoordenadasTexto(document.getElementById("localizacao").value);
-      if (!coords) {
-        await capturarGps();
+      var info = obterCoordsParaMsl();
+      if (!info) {
+        await capturarGpsMsl();
         return;
       }
       btn.disabled = true;
       btn.innerText = "⏳";
       try {
-        var elev = await preencherElevacaoPorLatLon(coords.lat, coords.lon, null);
+        var elev = await preencherElevacaoPorLatLon(info.coords.lat, info.coords.lon, null, info.coords.texto);
         if (elev !== null) {
-          setMsg("Elevação MSL atualizada: " + elev + " m (" + metrosParaPes(elev) + " ft MSL).");
+          if (info.origem === "coordsMsl") {
+            var hintMsl = document.getElementById("hintCoordsMsl");
+            hintMsl.className = "field-hint";
+            hintMsl.innerText = "✅ Ponto MSL: " + info.coords.texto + " (" + elev + " m / " + metrosParaPes(elev) + " ft MSL).";
+          }
+          setMsg("Elevação MSL atualizada (" + info.coords.texto + "): " + elev + " m (" + metrosParaPes(elev) + " ft MSL).");
         }
       } finally {
         btn.disabled = false;
@@ -1233,7 +1913,12 @@
           ? Number(s.altitudeMaxMslFt)
           : metrosParaPes(mslM);
 
-        linhas.push("⛰️ *Elevação do Solo:* " + elevM + " m (" + elevFt + " ft MSL)");
+        var refExtra = "";
+        if (s.coordsMslRef && String(s.localizacao || "").indexOf(s.coordsMslRef) === -1) {
+          refExtra = " [Ref.: " + s.coordsMslRef + "]";
+        }
+
+        linhas.push("⛰️ *Elevação do Solo:* " + elevM + " m (" + elevFt + " ft MSL)" + refExtra);
         linhas.push("📏 *Altura Máxima (AGL - Solo):* " + s.altitudeMaxM + " m AGL (" + altAglFt + " ft AGL)");
         linhas.push("✈️ *Altitude Máxima (MSL - Mar):* " + mslM + " m MSL (" + mslFt + " ft MSL)");
       } else {
@@ -1338,23 +2023,36 @@
       btn.disabled = true;
 
       try {
+        var coordsMslCampo = extrairCoordenadasTexto(document.getElementById("coordsMsl").value);
+
         if (!localizacao) {
-          setMsg("Localização vazia: capturando GPS e elevação MSL automaticamente...");
-          var posAuto = await obterPosicaoAtualDetalhada();
-          localizacao = posAuto.texto.toUpperCase();
-          document.getElementById("localizacao").value = localizacao;
-          if (document.getElementById("elevacaoSoloM").value.trim() === "") {
-            await preencherElevacaoPorLatLon(posAuto.lat, posAuto.lon, posAuto.altGps);
-          }
-        } else if (document.getElementById("elevacaoSoloM").value.trim() === "") {
-          var coordsTxt = extrairCoordenadasTexto(localizacao);
-          if (coordsTxt) {
-            setMsg("Consultando elevação MSL pelas coordenadas...");
-            await preencherElevacaoPorLatLon(coordsTxt.lat, coordsTxt.lon, null);
+          if (coordsMslCampo) {
+            localizacao = coordsMslCampo.texto;
+            document.getElementById("localizacao").value = localizacao;
+          } else {
+            setMsg("Localização vazia: capturando GPS e elevação MSL automaticamente...");
+            var posAuto = await obterPosicaoAtualDetalhada();
+            localizacao = posAuto.texto.toUpperCase();
+            document.getElementById("localizacao").value = localizacao;
+            if (document.getElementById("elevacaoSoloM").value.trim() === "") {
+              await preencherElevacaoPorLatLon(posAuto.lat, posAuto.lon, posAuto.altGps, posAuto.texto);
+            }
           }
         }
 
+        var infoMsl = obterCoordsParaMsl();
+        var elevVazia = document.getElementById("elevacaoSoloM").value.trim() === "";
+        var precisaAtualizarMsl = infoMsl && (
+          elevVazia ||
+          (FONTE_ELEVACAO_ATUAL !== "Manual" && COORD_MSL_ELEV_OBTIDA !== infoMsl.coords.texto)
+        );
+        if (precisaAtualizarMsl) {
+          setMsg("Consultando elevação MSL pelas coordenadas...");
+          await preencherElevacaoPorLatLon(infoMsl.coords.lat, infoMsl.coords.lon, null, infoMsl.coords.texto);
+        }
+
         var dAlt = calcularDadosAltitude();
+        var refMslFinal = coordsMslCampo ? coordsMslCampo.texto : (COORD_MSL_REF_ATUAL || "");
         salvarPerfilLocal();
         btn.innerText = "REGISTRANDO MANIFESTO...";
         setMsg("Gravando manifesto na planilha...");
@@ -1382,12 +2080,13 @@
           clima: document.getElementById("clima").value
         };
 
-        // Mantém a ação API "criarSolicitacaoVoo" para compatibilidade imediata com Código.gs v2.4
         var res = await chamarApiPost("criarSolicitacaoVoo", payload);
         if (!res || !res.ok) {
           setMsg((res && res.mensagem) ? res.mensagem : "Erro ao registrar manifesto.");
           return;
         }
+
+        fecharMiniMapa();
 
         SESSAO = {
           faseTela: "AUTH",
@@ -1408,6 +2107,7 @@
           elevacaoSoloM: dAlt.temElev ? dAlt.elevM : "",
           altitudeMaxMslM: dAlt.temMsl ? dAlt.altMslM : "",
           altitudeMaxMslFt: dAlt.temMsl ? dAlt.altMslFt : "",
+          coordsMslRef: refMslFinal,
           raioOperacaoM: payload.raioOperacaoM,
           tipoOperacao: payload.tipoOperacao,
           periodo: payload.periodo,
@@ -1746,12 +2446,31 @@
 
     function iniciarNovaMissao() {
       resetarBotaoWhatsFinal();
+      fecharMiniMapa();
       FONTE_ELEVACAO_ATUAL = "";
+      COORD_MSL_REF_ATUAL = "";
+      COORD_MSL_ELEV_OBTIDA = "";
+      MAPA_ULTIMA_COORD = null;
+      if (MAPA_LEAFLET && MAPA_MARKER) {
+        MAPA_LEAFLET.removeLayer(MAPA_MARKER);
+        MAPA_MARKER = null;
+      }
+      if (MAPA_LEAFLET && MAPA_CIRCULO) {
+        MAPA_LEAFLET.removeLayer(MAPA_CIRCULO);
+        MAPA_CIRCULO = null;
+      }
       document.getElementById("sarpas").value = "";
       document.getElementById("operacao").value = "";
       document.getElementById("localizacao").value = "";
+      document.getElementById("hintLocalizacao").className = "field-hint";
+      document.getElementById("hintLocalizacao").innerText = "Toque em 🗺️ para marcar o ponto no mapa embutido, use 📍 GPS ou cole coordenadas/link.";
+      document.getElementById("coordsMsl").value = "";
+      document.getElementById("hintCoordsMsl").className = "field-hint";
+      document.getElementById("hintCoordsMsl").innerText = "Se ficar em branco, o cálculo MSL usa automaticamente as coordenadas da Localização acima.";
+      document.getElementById("buscaMapaInput").value = "";
       document.getElementById("elevacaoSoloM").value = "";
-      document.getElementById("fonteElevacao").innerText = "Toque em 📍 GPS para capturar coordenadas e elevação MSL.";
+      document.getElementById("fonteElevacao").className = "field-hint";
+      document.getElementById("fonteElevacao").innerText = "Toque no mini-mapa (🗺️), em 📍 GPS ou cole coordenadas para consultar o MSL.";
       document.getElementById("altitudeMax").value = "";
       document.getElementById("raioOp").value = "";
       atualizarParametrosAltitude();
