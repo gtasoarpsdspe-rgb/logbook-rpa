@@ -504,16 +504,11 @@
           <img id="imgMapaAuth" class="mapa-export-img" alt="Mapa Tático do Manifesto de Voo">
           <div class="mapa-export-actions">
             <button type="button" id="btnCompartilharAuth" class="acao btn-compartilhar" onclick="compartilharMapaETexto('AUTH')">
-              📤 EXPORTAR MAPA + MANIFESTO (WHATSAPP)
+              📤 EXPORTAR MAPA + LEGENDA (WHATSAPP)
             </button>
             <button type="button" id="btnBaixarMapaAuth" class="acao btn-sec" onclick="baixarImagemMapa('AUTH')">
               🖼️ BAIXAR IMAGEM DO MAPA (PNG)
             </button>
-          </div>
-          <div style="margin-top:8px;">
-            <a id="linkMapsExportAuth" href="#" target="_blank" rel="noopener" class="acao btn-maps-link" style="display:none;">
-              📍 ABRIR LOCALIZAÇÃO NO GOOGLE MAPS ↗
-            </a>
           </div>
         </div>
 
@@ -676,16 +671,11 @@
           <img id="imgMapaFinal" class="mapa-export-img" alt="Mapa Tático do Relatório Pós-Voo">
           <div class="mapa-export-actions">
             <button type="button" id="btnCompartilharFinal" class="acao btn-compartilhar" onclick="compartilharMapaETexto('FIM')">
-              📤 EXPORTAR MAPA + RELATÓRIO (WHATSAPP)
+              📤 EXPORTAR MAPA + LEGENDA (WHATSAPP)
             </button>
             <button type="button" id="btnBaixarMapaFinal" class="acao btn-sec" onclick="baixarImagemMapa('FIM')">
               🖼️ BAIXAR IMAGEM DO MAPA (PNG)
             </button>
-          </div>
-          <div style="margin-top:8px;">
-            <a id="linkMapsExportFinal" href="#" target="_blank" rel="noopener" class="acao btn-maps-link" style="display:none;">
-              📍 ABRIR POUSO NO GOOGLE MAPS ↗
-            </a>
           </div>
         </div>
 
@@ -838,8 +828,8 @@
     // Estado das imagens de mapa exportáveis (Manifesto e Relatório Pós-Voo)
     var ULTIMO_FIM_CTX = null;
     var MAPA_EXPORT_STATE = {
-      AUTH: { camada: "hibrido", blob: null, dataUrl: "", filename: "", mapsUrl: "" },
-      FIM:  { camada: "hibrido", blob: null, dataUrl: "", filename: "", mapsUrl: "" }
+      AUTH: { camada: "hibrido", blob: null, dataUrl: "", filename: "" },
+      FIM:  { camada: "hibrido", blob: null, dataUrl: "", filename: "" }
     };
 
     function obterWhatsBase(numeroFixo) {
@@ -2687,11 +2677,6 @@
       ctx.fillStyle = "#94a3b8";
       ctx.font = "13px -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif";
       ctx.fillText(truncarTextoCanvas(ctx, params.linhaRodape1, W - 36), 18, fy + 74);
-
-      // Linha 4 (Link Google Maps)
-      ctx.fillStyle = "#38bdf8";
-      ctx.font = "bold 12px monospace";
-      ctx.fillText(truncarTextoCanvas(ctx, "GOOGLE MAPS: " + params.mapsUrl, W - 36), 18, fy + 102);
     }
 
     async function renderizarMapaCanvasParaBlob(params, permitirTiles) {
@@ -2700,7 +2685,7 @@
       var mapX = 0;
       var mapY = 76;
       var mapW = W;
-      var mapH = 472;
+      var mapH = 498;
 
       var canvas = document.createElement("canvas");
       canvas.width = W;
@@ -2805,7 +2790,6 @@
       var isAuth = (modo === "AUTH");
       var stEl = document.getElementById(isAuth ? "statusMapaAuth" : "statusMapaFinal");
       var imgEl = document.getElementById(isAuth ? "imgMapaAuth" : "imgMapaFinal");
-      var linkMapsEl = document.getElementById(isAuth ? "linkMapsExportAuth" : "linkMapsExportFinal");
       var btnComp = document.getElementById(isAuth ? "btnCompartilharAuth" : "btnCompartilharFinal");
       var btnDown = document.getElementById(isAuth ? "btnBaixarMapaAuth" : "btnBaixarMapaFinal");
 
@@ -2828,9 +2812,7 @@
       if (!coordPrincipal) {
         MAPA_EXPORT_STATE[modo].blob = null;
         MAPA_EXPORT_STATE[modo].dataUrl = "";
-        MAPA_EXPORT_STATE[modo].mapsUrl = "";
         imgEl.style.display = "none";
-        linkMapsEl.style.display = "none";
         if (btnComp) btnComp.disabled = true;
         if (btnDown) btnDown.disabled = true;
         stEl.style.display = "block";
@@ -2838,11 +2820,7 @@
         return;
       }
 
-      var mapsUrl = gerarLinkGoogleMaps(coordPrincipal);
-      MAPA_EXPORT_STATE[modo].mapsUrl = mapsUrl;
       MAPA_EXPORT_STATE[modo].filename = (isAuth ? "Manifesto_" : "Relatorio_") + s.idVoo + "_Mapa.png";
-      linkMapsEl.href = mapsUrl;
-      linkMapsEl.style.display = "inline-flex";
 
       stEl.style.display = "block";
       stEl.innerText = "⏳ Gerando imagem do mapa com localização e raio de ação...";
@@ -2869,8 +2847,7 @@
         coordSecundaria: coordSecundaria,
         raioM: Number(String(s.raioOperacaoM || "").trim().replace(",", ".")) || 0,
         resumoAltitude: formatarResumoAltitudeSessao(s),
-        linhaRodape1: linhaRodape1,
-        mapsUrl: mapsUrl
+        linhaRodape1: linhaRodape1
       };
 
       try {
@@ -2891,7 +2868,7 @@
         if (btnDown) btnDown.disabled = false;
       } catch (err) {
         stEl.style.display = "block";
-        stEl.innerText = "⚠️ Não foi possível gerar a imagem do mapa agora. O link do Google Maps continua disponível abaixo.";
+        stEl.innerText = "⚠️ Não foi possível gerar a imagem do mapa agora. Você ainda pode enviar o texto abaixo no WhatsApp.";
       }
     }
 
@@ -2917,7 +2894,7 @@
       var whatsBase = isAuth ? WHATS_AUTH_BASE : WHATS_REL_BASE;
 
       if (!st || !st.blob) {
-        setMsg("Imagem do mapa indisponível. Abrindo WhatsApp apenas com o texto e link do Google Maps.");
+        setMsg("Imagem do mapa indisponível. Abrindo WhatsApp apenas com o texto.");
         window.open(whatsBase + encodeURIComponent(texto), "_blank", "noopener");
         if (!isAuth) marcarRelatorioWhatsEnviado();
         return;
@@ -2928,11 +2905,10 @@
         if (navigator.share && navigator.canShare && navigator.canShare({ files: [arquivo] })) {
           await navigator.share({
             files: [arquivo],
-            title: isAuth ? "Manifesto de Operação de Voo RPA" : "Relatório Final de Voo RPA",
             text: texto
           });
           if (!isAuth) marcarRelatorioWhatsEnviado();
-          setMsg("Imagem do mapa e texto enviados ao compartilhamento!");
+          setMsg("Imagem do mapa enviada com o texto na legenda!");
           return;
         }
       } catch (err) {
@@ -2942,18 +2918,18 @@
         }
       }
 
-      // Fallback automático (PC ou navegadores sem Web Share de arquivos): baixa PNG + abre WhatsApp com o texto e link
+      // Fallback automático (PC ou navegadores sem Web Share de arquivos): baixa PNG + copia legenda + abre WhatsApp
       baixarImagemMapa(modo);
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(texto).catch(function() {});
       }
       window.open(whatsBase + encodeURIComponent(texto), "_blank", "noopener");
       if (!isAuth) marcarRelatorioWhatsEnviado();
-      setMsg("Mapa PNG baixado e WhatsApp aberto com o texto + link do Google Maps. Basta anexar a imagem baixada.");
+      setMsg("Mapa PNG baixado e legenda copiada! Anexe a imagem no WhatsApp e cole/confirme o texto como legenda.");
     }
 
     // ========================================================================
-    // 7. COMPOSIÇÃO DOS RELATÓRIOS WHATSAPP (MANIFESTO + AGL/MSL + GOOGLE MAPS)
+    // 7. COMPOSIÇÃO DOS RELATÓRIOS WHATSAPP (MANIFESTO + AGL/MSL — LEGENDA DA IMAGEM)
     // ========================================================================
     function formatarOrgaoUnidade(s) {
       return s.orgao + (s.unidade ? " / " + s.unidade : "");
@@ -3007,8 +2983,6 @@
       ];
       if (s.observador) linhas.push("👀 *Observador:* " + s.observador);
       linhas.push("📍 *Local / Coord.:* " + s.localizacao);
-      var coordsSol = extrairCoordenadasTexto(s.localizacao) || extrairCoordenadasTexto(s.coordsMslRef);
-      if (coordsSol) linhas.push("🗺️ *Google Maps:* " + gerarLinkGoogleMaps(coordsSol));
       linhas.push("🧭 *Tipo / Período:* " + s.tipoOperacao + " | " + s.periodo);
       if (s.clima) linhas.push("🌤️ *Meteorologia:* " + s.clima);
       anexarLinhasAltitudeWhats(linhas, s);
@@ -3036,8 +3010,6 @@
       ];
       if (s.observador) linhas.push("👀 *Observador:* " + s.observador);
       linhas.push("📍 *Local do Pouso:* " + dadosFim.localizacao);
-      var coordsFim = extrairCoordenadasTexto(dadosFim.localizacao) || extrairCoordenadasTexto(s.localizacao) || extrairCoordenadasTexto(s.coordsMslRef);
-      if (coordsFim) linhas.push("🗺️ *Google Maps (Pouso):* " + gerarLinkGoogleMaps(coordsFim));
       anexarLinhasAltitudeWhats(linhas, s);
       if (s.raioOperacaoM) linhas.push("⭕ *Raio Planejado:* " + s.raioOperacaoM + " m");
       if (s.alertaCategoria && s.alertaCategoria.excedeu) {
