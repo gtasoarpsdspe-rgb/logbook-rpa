@@ -72,8 +72,8 @@
       border: 1px solid #334155; font-size: 15px;
     }
     input, select, textarea { background: #0f172a; color: #f8fafc; }
-    /* Caixa alta aplicada APENAS aos campos de texto do Pré-Voo e atualização de SARPAS (exceto #coordsMsl e #buscaMapaInput) */
-    #etapaPreVoo input:not([type="number"]):not(#coordsMsl):not(#buscaMapaInput), #sarpasConfirmacao { text-transform: uppercase; }
+    /* Caixa alta aplicada nos campos do Pré-Voo, atualização de SARPAS e Localização do Pouso (exceto links/buscas) */
+    #etapaPreVoo input:not([type="number"]):not(#coordsMsl):not(#buscaMapaInput), #sarpasConfirmacao, #localFinal { text-transform: uppercase; }
     input::placeholder, textarea::placeholder { text-transform: none; color: #64748b; }
     textarea { min-height: 74px; resize: vertical; font-family: inherit; }
     input:focus, select:focus, textarea:focus { outline: none; border-color: #38bdf8; }
@@ -117,9 +117,36 @@
     .mapa-busca-row { display: flex; gap: 6px; margin-bottom: 8px; }
     .mapa-busca-row input { min-height: 36px; padding: 6px 10px; font-size: 13px; flex: 1; min-width: 0; }
     .mapa-busca-row button { width: auto; min-height: 36px; padding: 0 12px; font-size: 12.5px; }
-    #miniMapaCanvas {
+    #miniMapaCanvas, #miniMapaFinalCanvas {
       width: 100%; height: 310px; border-radius: 10px; border: 1px solid #2b3b55;
       background: #0f172a; z-index: 1;
+    }
+    .mapa-export-box {
+      background: #0b162a; border: 1px solid #2b3b55; border-radius: 10px;
+      padding: 12px; margin: 12px 0; text-align: left;
+    }
+    .mapa-export-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      flex-wrap: wrap; margin-bottom: 8px;
+    }
+    .mapa-export-title {
+      font-size: 12px; font-weight: 800; color: #7dd3fc; text-transform: uppercase; letter-spacing: 0.4px;
+    }
+    .mapa-export-img {
+      display: none; width: 100%; height: auto; border-radius: 8px;
+      border: 1px solid #334155; background: #0b1220;
+    }
+    .mapa-export-status {
+      font-size: 12px; color: #94a3b8; padding: 10px 4px; text-align: center;
+    }
+    .mapa-export-actions {
+      display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 10px;
+    }
+    .btn-compartilhar {
+      background: #0ea5e9; color: #082f49; border-radius: 8px; min-height: 46px; width: 100%;
+    }
+    .btn-maps-link {
+      background: #1e293b; color: #7dd3fc; border: 1px solid #38bdf8; border-radius: 8px; min-height: 42px; width: 100%;
     }
     .mapa-hud {
       margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: #0f172a;
@@ -217,7 +244,7 @@
     .tag-st { font-weight: 700; color: #38bdf8; }
     @media (max-width: 480px) {
       .alt-tatica-grid { grid-template-columns: 1fr; }
-      #miniMapaCanvas { height: 270px; }
+      #miniMapaCanvas, #miniMapaFinalCanvas { height: 270px; }
     }
     @media (min-width: 680px) {
       body { padding: 24px 18px; }
@@ -225,7 +252,8 @@
       .form-grid { grid-template-columns: 1fr 1fr; gap: 14px 18px; }
       .btn-row { grid-template-columns: 1fr 1fr; }
       .cronometro-valor { font-size: 52px; }
-      #miniMapaCanvas { height: 340px; }
+      #miniMapaCanvas, #miniMapaFinalCanvas { height: 340px; }
+      .mapa-export-actions { grid-template-columns: 1fr 1fr; }
     }
   </style>
 </head>
@@ -462,8 +490,35 @@
 
         <div id="previewSolicitacao" class="preview-texto"></div>
 
+        <!-- Cartão de Exportação do Mapa Tático (Manifesto) -->
+        <div id="boxMapaExportAuth" class="mapa-export-box">
+          <div class="mapa-export-head">
+            <span class="mapa-export-title">🗺️ Mapa Tático do Manifesto (Localização + Raio)</span>
+            <div class="mapa-grupo">
+              <button type="button" id="btnExpAuthHib" class="mapa-btn-mini ativo" onclick="trocarCamadaExport('AUTH', 'hibrido')">🛰️ Híbrido</button>
+              <button type="button" id="btnExpAuthSat" class="mapa-btn-mini" onclick="trocarCamadaExport('AUTH', 'satelite')">🛰️ Satélite</button>
+              <button type="button" id="btnExpAuthMap" class="mapa-btn-mini" onclick="trocarCamadaExport('AUTH', 'mapa')">🗺️ Ruas</button>
+            </div>
+          </div>
+          <div id="statusMapaAuth" class="mapa-export-status">Gerando imagem do mapa tático...</div>
+          <img id="imgMapaAuth" class="mapa-export-img" alt="Mapa Tático do Manifesto de Voo">
+          <div class="mapa-export-actions">
+            <button type="button" id="btnCompartilharAuth" class="acao btn-compartilhar" onclick="compartilharMapaETexto('AUTH')">
+              📤 EXPORTAR MAPA + MANIFESTO (WHATSAPP)
+            </button>
+            <button type="button" id="btnBaixarMapaAuth" class="acao btn-sec" onclick="baixarImagemMapa('AUTH')">
+              🖼️ BAIXAR IMAGEM DO MAPA (PNG)
+            </button>
+          </div>
+          <div style="margin-top:8px;">
+            <a id="linkMapsExportAuth" href="#" target="_blank" rel="noopener" class="acao btn-maps-link" style="display:none;">
+              📍 ABRIR LOCALIZAÇÃO NO GOOGLE MAPS ↗
+            </a>
+          </div>
+        </div>
+
         <a id="linkWhatsAuth" href="#" target="_blank" rel="noopener" class="acao btn-whats">
-          📲 ENVIAR MANIFESTO NO GRUPO DE WHATSAPP
+          📲 ENVIAR TEXTO DO MANIFESTO NO WHATSAPP
         </a>
 
         <div class="btn-row">
@@ -539,8 +594,48 @@
           </div>
 
           <div class="field full-span">
-            <label>Localização Final (opcional — altere se pousou em outro ponto)</label>
-            <input id="localFinal" autocapitalize="sentences" placeholder="Local de pouso (se diferente da decolagem)">
+            <label>Localização do Pouso / Município / Coordenada GPS *</label>
+            <div class="local-row">
+              <input id="localFinal" autocapitalize="characters" placeholder="Ex: RECIFE - BOA VIAGEM ou toque em 📍 GPS / 🗺️" oninput="aoAlterarLocalFinal()">
+              <button type="button" id="btnGpsFinal" class="btn-gps" onclick="capturarGpsFinal()">📍 GPS</button>
+              <button type="button" id="btnMapsFinal" class="btn-gps" onclick="abrirMiniMapaFinal()" title="Marcar ponto do pouso no Mini-Mapa">🗺️</button>
+            </div>
+            <div id="hintLocalFinal" class="field-hint">Mesmo padrão da solicitação: toque em 📍 GPS, use 🗺️ para marcar o pouso no mapa ou cole coordenadas/link.</div>
+          </div>
+
+          <div class="field full-span">
+            <div id="painelMiniMapaFinal" class="mapa-panel">
+              <div class="mapa-header">
+                <span class="mapa-title">🗺️ Mini-Mapa do Pouso Final — Toque no ponto</span>
+                <button type="button" class="mapa-btn-mini fechar" onclick="fecharMiniMapaFinal()">✖ Fechar Mapa</button>
+              </div>
+
+              <div class="mapa-toolbar">
+                <div class="mapa-grupo">
+                  <button type="button" id="btnCamadaFinalHib" class="mapa-btn-mini ativo" onclick="trocarCamadaMapaFinal('hibrido')">🛰️ Híbrido</button>
+                  <button type="button" id="btnCamadaFinalSat" class="mapa-btn-mini" onclick="trocarCamadaMapaFinal('satelite')">🛰️ Satélite</button>
+                  <button type="button" id="btnCamadaFinalMap" class="mapa-btn-mini" onclick="trocarCamadaMapaFinal('mapa')">🗺️ Ruas</button>
+                  <button type="button" id="btnMapaFinalGps" class="mapa-btn-mini" onclick="centralizarMapaFinalNoGps()">🎯 Meu GPS</button>
+                </div>
+              </div>
+
+              <div class="mapa-busca-row">
+                <input id="buscaMapaFinalInput" type="text" autocapitalize="none" placeholder="Buscar bairro, município, endereço ou colar lat, lon..." onkeydown="aoTeclarBuscaMapaFinal(event)">
+                <button type="button" id="btnBuscarMapaFinal" class="btn-gps" onclick="buscarEnderecoNoMapaFinal()">🔎 Ir</button>
+              </div>
+
+              <div id="miniMapaFinalCanvas"></div>
+
+              <div class="mapa-hud">
+                <span id="mapaFinalHudCoord" class="mapa-hud-coord">Toque em qualquer ponto do mapa (ou arraste o pino)</span>
+                <span id="mapaFinalHudRaio" class="mapa-hud-msl">Raio: --</span>
+              </div>
+
+              <div class="mapa-footer-links">
+                <span>Ponto selecionado será usado no Relatório Pós-Voo e na imagem do mapa.</span>
+                <span class="mapa-link-ext" onclick="abrirMapsExternoFinal()">Abrir no Google Maps ↗</span>
+              </div>
+            </div>
           </div>
 
           <div class="field full-span">
@@ -567,8 +662,35 @@
 
         <div id="previewRelatorioFinal" class="preview-texto"></div>
 
+        <!-- Cartão de Exportação do Mapa Tático (Relatório Pós-Voo) -->
+        <div id="boxMapaExportFinal" class="mapa-export-box">
+          <div class="mapa-export-head">
+            <span class="mapa-export-title">🗺️ Mapa Tático Pós-Voo (Pouso + Raio)</span>
+            <div class="mapa-grupo">
+              <button type="button" id="btnExpFimHib" class="mapa-btn-mini ativo" onclick="trocarCamadaExport('FIM', 'hibrido')">🛰️ Híbrido</button>
+              <button type="button" id="btnExpFimSat" class="mapa-btn-mini" onclick="trocarCamadaExport('FIM', 'satelite')">🛰️ Satélite</button>
+              <button type="button" id="btnExpFimMap" class="mapa-btn-mini" onclick="trocarCamadaExport('FIM', 'mapa')">🗺️ Ruas</button>
+            </div>
+          </div>
+          <div id="statusMapaFinal" class="mapa-export-status">Gerando imagem do mapa pós-voo...</div>
+          <img id="imgMapaFinal" class="mapa-export-img" alt="Mapa Tático do Relatório Pós-Voo">
+          <div class="mapa-export-actions">
+            <button type="button" id="btnCompartilharFinal" class="acao btn-compartilhar" onclick="compartilharMapaETexto('FIM')">
+              📤 EXPORTAR MAPA + RELATÓRIO (WHATSAPP)
+            </button>
+            <button type="button" id="btnBaixarMapaFinal" class="acao btn-sec" onclick="baixarImagemMapa('FIM')">
+              🖼️ BAIXAR IMAGEM DO MAPA (PNG)
+            </button>
+          </div>
+          <div style="margin-top:8px;">
+            <a id="linkMapsExportFinal" href="#" target="_blank" rel="noopener" class="acao btn-maps-link" style="display:none;">
+              📍 ABRIR POUSO NO GOOGLE MAPS ↗
+            </a>
+          </div>
+        </div>
+
         <a id="linkWhatsFinal" href="#" target="_blank" rel="noopener" class="acao btn-whats" onclick="marcarRelatorioWhatsEnviado()">
-          📲 ENVIAR RELATÓRIO FINAL NO WHATSAPP
+          📲 ENVIAR TEXTO DO RELATÓRIO NO WHATSAPP
         </a>
 
         <div class="btn-row">
@@ -694,7 +816,7 @@
     var enviando = false;
     var deferredInstallPrompt = null;
 
-    // Estado do Mini-Mapa Leaflet
+    // Estado do Mini-Mapa Leaflet (Etapa 1 - Pré-Voo)
     var MAPA_LEAFLET = null;
     var MAPA_MARKER = null;
     var MAPA_CIRCULO = null;
@@ -703,6 +825,22 @@
     var MAPA_ALVO = "localizacao"; // "localizacao" | "coordsMsl"
     var MAPA_ABERTO = false;
     var MAPA_ULTIMA_COORD = null;
+
+    // Estado do Mini-Mapa Leaflet (Etapa 3 - Fechamento / Pouso Final)
+    var MAPA_FINAL_LEAFLET = null;
+    var MAPA_FINAL_MARKER = null;
+    var MAPA_FINAL_CIRCULO = null;
+    var MAPA_FINAL_CAMADAS = null;
+    var MAPA_FINAL_CAMADA_ATIVA = "hibrido";
+    var MAPA_FINAL_ABERTO = false;
+    var MAPA_FINAL_ULTIMA_COORD = null;
+
+    // Estado das imagens de mapa exportáveis (Manifesto e Relatório Pós-Voo)
+    var ULTIMO_FIM_CTX = null;
+    var MAPA_EXPORT_STATE = {
+      AUTH: { camada: "hibrido", blob: null, dataUrl: "", filename: "", mapsUrl: "" },
+      FIM:  { camada: "hibrido", blob: null, dataUrl: "", filename: "", mapsUrl: "" }
+    };
 
     function obterWhatsBase(numeroFixo) {
       var limpo = String(numeroFixo || "").replace(/\D/g, "");
@@ -718,7 +856,7 @@
     // 1. CAIXA ALTA EM TEMPO REAL APENAS NO PRÉ-VOO (exceto #coordsMsl e #buscaMapaInput)
     // ========================================================================
     function ativarCaixaAltaSolicitacao() {
-      var campos = document.querySelectorAll('#etapaPreVoo input:not([type="number"]):not(#coordsMsl):not(#buscaMapaInput), #sarpasConfirmacao');
+      var campos = document.querySelectorAll('#etapaPreVoo input:not([type="number"]):not(#coordsMsl):not(#buscaMapaInput), #sarpasConfirmacao, #localFinal');
       campos.forEach(function(el) {
         el.setAttribute("autocapitalize", "characters");
         el.addEventListener("input", function() {
@@ -1887,7 +2025,935 @@
     }
 
     // ========================================================================
-    // 7. COMPOSIÇÃO DOS RELATÓRIOS WHATSAPP (MANIFESTO + AGL/MSL)
+    // 6C. MINI-MAPA E GPS DO POUSO FINAL (MESMO PADRÃO DA SOLICITAÇÃO)
+    // ========================================================================
+    function gerarLinkGoogleMaps(coords) {
+      if (!coords) return "";
+      return "https://www.google.com/maps/search/?api=1&query=" +
+        Number(coords.lat).toFixed(6) + "," + Number(coords.lon).toFixed(6);
+    }
+
+    function calcularDistanciaMetros(c1, c2) {
+      if (!c1 || !c2) return 0;
+      var R = 6371000;
+      var dLat = (c2.lat - c1.lat) * Math.PI / 180;
+      var dLon = (c2.lon - c1.lon) * Math.PI / 180;
+      var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+              Math.cos(c1.lat * Math.PI / 180) * Math.cos(c2.lat * Math.PI / 180) *
+              Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function aplicarCoordEmCampoTexto(inputId, hintId, coordTexto, prefixoHint) {
+      var inp = document.getElementById(inputId);
+      var atual = inp.value.trim().toUpperCase();
+      if (!atual || /^https?:\/\//i.test(atual) || /^-?\d{1,2}\.\d{3,}\s*,\s*-?\d{1,3}\.\d{3,}$/.test(atual)) {
+        inp.value = coordTexto;
+      } else if (/\(-?\d{1,2}\.\d{3,}\s*,\s*-?\d{1,3}\.\d{3,}\)/.test(atual)) {
+        inp.value = atual.replace(/\(-?\d{1,2}\.\d{3,}\s*,\s*-?\d{1,3}\.\d{3,}\)/, "(" + coordTexto + ")");
+      } else {
+        inp.value = atual + " (" + coordTexto + ")";
+      }
+      var hint = document.getElementById(hintId);
+      if (hint) {
+        hint.className = "field-hint";
+        hint.innerText = "✅ " + (prefixoHint || "Coordenadas selecionadas") + ": " + coordTexto + ".";
+      }
+    }
+
+    function aoAlterarLocalFinal() {
+      var val = document.getElementById("localFinal").value;
+      var hint = document.getElementById("hintLocalFinal");
+
+      if (ehLinkEncurtadoMaps(val) && !extrairCoordenadasTexto(val)) {
+        hint.className = "field-hint warn";
+        hint.innerText = "⚠️ Link encurtado (maps.app.goo.gl) não pode ser expandido no app. Use o mini-mapa (🗺️) ou copie os números (lat, lon).";
+        return;
+      }
+
+      var coords = extrairCoordenadasTexto(val);
+      if (coords) {
+        hint.className = "field-hint";
+        hint.innerText = "✅ Coordenadas do pouso detectadas: " + coords.texto + ".";
+        if (MAPA_FINAL_ABERTO) {
+          posicionarMarcadorMapaFinal(coords.lat, coords.lon, true);
+        }
+      } else {
+        hint.className = "field-hint";
+        hint.innerText = "Mesmo padrão da solicitação: toque em 📍 GPS, use 🗺️ para marcar o pouso no mapa ou cole coordenadas/link.";
+      }
+    }
+
+    async function capturarGpsFinal() {
+      var btn = document.getElementById("btnGpsFinal");
+      btn.disabled = true;
+      btn.innerText = "⏳";
+      setMsg("Capturando coordenadas GPS do pouso final...");
+      try {
+        var pos = await obterPosicaoAtualDetalhada();
+        aplicarCoordEmCampoTexto("localFinal", "hintLocalFinal", pos.texto, "Coordenadas GPS do pouso");
+        if (MAPA_FINAL_ABERTO) {
+          posicionarMarcadorMapaFinal(pos.lat, pos.lon, true);
+        }
+        setMsg("GPS do pouso capturado: " + pos.texto + ".");
+      } catch (err) {
+        setMsg(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "📍 GPS";
+      }
+    }
+
+    function garantirMiniMapaFinalInicializado() {
+      if (MAPA_FINAL_LEAFLET) return true;
+      if (typeof L === "undefined") {
+        setMsg("Mini-mapa indisponível offline. Use 📍 GPS ou digite as coordenadas do pouso.");
+        return false;
+      }
+
+      var centro = APP_CONFIG.MAPA_CENTRO_PADRAO;
+      var zoom = APP_CONFIG.MAPA_ZOOM_PADRAO;
+      var cExist = extrairCoordenadasTexto(document.getElementById("localFinal").value) ||
+        (SESSAO ? (extrairCoordenadasTexto(SESSAO.localizacao) || extrairCoordenadasTexto(SESSAO.coordsMslRef)) : null);
+      if (cExist) {
+        centro = [cExist.lat, cExist.lon];
+        zoom = 16;
+      }
+
+      MAPA_FINAL_LEAFLET = L.map("miniMapaFinalCanvas", {
+        center: centro,
+        zoom: zoom,
+        zoomControl: true
+      });
+
+      var satBase = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        { maxZoom: 19, attribution: "Esri World Imagery" }
+      );
+      var rotulosOverlay = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+        { maxZoom: 19, opacity: 0.9 }
+      );
+      var viasOverlay = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",
+        { maxZoom: 19, opacity: 0.65 }
+      );
+      var satPuro = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        { maxZoom: 19, attribution: "Esri World Imagery" }
+      );
+      var osmRuas = L.tileLayer(
+        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        { maxZoom: 19, attribution: "© OpenStreetMap" }
+      );
+
+      MAPA_FINAL_CAMADAS = {
+        hibrido: L.layerGroup([satBase, viasOverlay, rotulosOverlay]),
+        satelite: satPuro,
+        mapa: osmRuas
+      };
+
+      MAPA_FINAL_CAMADAS[MAPA_FINAL_CAMADA_ATIVA].addTo(MAPA_FINAL_LEAFLET);
+
+      MAPA_FINAL_LEAFLET.on("click", function(e) {
+        selecionarPontoNoMapaFinal(e.latlng.lat, e.latlng.lng, true);
+      });
+
+      if (cExist) {
+        posicionarMarcadorMapaFinal(cExist.lat, cExist.lon, false);
+      }
+
+      return true;
+    }
+
+    function atualizarBotoesMapaFinalUI() {
+      var btnMaps = document.getElementById("btnMapsFinal");
+      if (btnMaps) btnMaps.classList.toggle("ativo", MAPA_FINAL_ABERTO);
+
+      var bHib = document.getElementById("btnCamadaFinalHib");
+      var bSat = document.getElementById("btnCamadaFinalSat");
+      var bMap = document.getElementById("btnCamadaFinalMap");
+      if (bHib) bHib.classList.toggle("ativo", MAPA_FINAL_CAMADA_ATIVA === "hibrido");
+      if (bSat) bSat.classList.toggle("ativo", MAPA_FINAL_CAMADA_ATIVA === "satelite");
+      if (bMap) bMap.classList.toggle("ativo", MAPA_FINAL_CAMADA_ATIVA === "mapa");
+    }
+
+    function trocarCamadaMapaFinal(nome) {
+      if (!MAPA_FINAL_CAMADAS || !MAPA_FINAL_CAMADAS[nome] || !MAPA_FINAL_LEAFLET) return;
+      if (MAPA_FINAL_CAMADAS[MAPA_FINAL_CAMADA_ATIVA]) {
+        MAPA_FINAL_LEAFLET.removeLayer(MAPA_FINAL_CAMADAS[MAPA_FINAL_CAMADA_ATIVA]);
+      }
+      MAPA_FINAL_CAMADA_ATIVA = nome;
+      MAPA_FINAL_CAMADAS[MAPA_FINAL_CAMADA_ATIVA].addTo(MAPA_FINAL_LEAFLET);
+      atualizarBotoesMapaFinalUI();
+    }
+
+    function abrirMiniMapaFinal() {
+      var painel = document.getElementById("painelMiniMapaFinal");
+      if (MAPA_FINAL_ABERTO) {
+        fecharMiniMapaFinal();
+        return;
+      }
+
+      painel.style.display = "block";
+      MAPA_FINAL_ABERTO = true;
+      atualizarBotoesMapaFinalUI();
+
+      if (!garantirMiniMapaFinalInicializado()) {
+        painel.style.display = "none";
+        MAPA_FINAL_ABERTO = false;
+        atualizarBotoesMapaFinalUI();
+        return;
+      }
+
+      var cAlvo = extrairCoordenadasTexto(document.getElementById("localFinal").value) ||
+        (SESSAO ? (extrairCoordenadasTexto(SESSAO.localizacao) || extrairCoordenadasTexto(SESSAO.coordsMslRef)) : null);
+
+      setTimeout(function() {
+        if (!MAPA_FINAL_LEAFLET) return;
+        MAPA_FINAL_LEAFLET.invalidateSize();
+        if (cAlvo) posicionarMarcadorMapaFinal(cAlvo.lat, cAlvo.lon, true);
+      }, 150);
+
+      painel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      setMsg("Mini-mapa do pouso aberto: toque no ponto de pouso ou arraste o pino.");
+    }
+
+    function fecharMiniMapaFinal() {
+      var painel = document.getElementById("painelMiniMapaFinal");
+      if (painel) painel.style.display = "none";
+      MAPA_FINAL_ABERTO = false;
+      atualizarBotoesMapaFinalUI();
+    }
+
+    function posicionarMarcadorMapaFinal(lat, lon, centralizar) {
+      if (!MAPA_FINAL_LEAFLET) return;
+      var c = validarCoords(lat, lon);
+      if (!c) return;
+      MAPA_FINAL_ULTIMA_COORD = c;
+
+      if (!MAPA_FINAL_MARKER) {
+        MAPA_FINAL_MARKER = L.marker([c.lat, c.lon], { draggable: true }).addTo(MAPA_FINAL_LEAFLET);
+        MAPA_FINAL_MARKER.on("dragend", function(ev) {
+          var p = ev.target.getLatLng();
+          selecionarPontoNoMapaFinal(p.lat, p.lng, false);
+        });
+      } else {
+        MAPA_FINAL_MARKER.setLatLng([c.lat, c.lon]);
+      }
+
+      if (MAPA_FINAL_CIRCULO) {
+        MAPA_FINAL_LEAFLET.removeLayer(MAPA_FINAL_CIRCULO);
+        MAPA_FINAL_CIRCULO = null;
+      }
+
+      var raioVal = SESSAO ? Number(String(SESSAO.raioOperacaoM || "").trim().replace(",", ".")) : 0;
+      if (!isNaN(raioVal) && raioVal >= 10) {
+        var excedeu = raioVal > APP_CONFIG.LIMITE_RAIO_ABERTA_M;
+        MAPA_FINAL_CIRCULO = L.circle([c.lat, c.lon], {
+          radius: raioVal,
+          color: excedeu ? "#ef4444" : "#22c55e",
+          fillColor: excedeu ? "#ef4444" : "#22c55e",
+          fillOpacity: 0.14,
+          weight: 2
+        }).addTo(MAPA_FINAL_LEAFLET);
+        document.getElementById("mapaFinalHudRaio").innerText = "Raio: " + raioVal + " m";
+      } else {
+        document.getElementById("mapaFinalHudRaio").innerText = "Raio: não inf.";
+      }
+
+      document.getElementById("mapaFinalHudCoord").innerText = "📍 " + c.texto;
+
+      if (centralizar) {
+        var zoomAlvo = Math.max(MAPA_FINAL_LEAFLET.getZoom(), 16);
+        MAPA_FINAL_LEAFLET.setView([c.lat, c.lon], zoomAlvo);
+      }
+    }
+
+    function selecionarPontoNoMapaFinal(lat, lon, centralizar) {
+      var c = validarCoords(lat, lon);
+      if (!c) return;
+      posicionarMarcadorMapaFinal(c.lat, c.lon, centralizar);
+      aplicarCoordEmCampoTexto("localFinal", "hintLocalFinal", c.texto, "Pouso marcado no mapa");
+      setMsg("Localização do pouso atualizada: " + c.texto + ".");
+    }
+
+    async function centralizarMapaFinalNoGps() {
+      var btn = document.getElementById("btnMapaFinalGps");
+      btn.disabled = true;
+      btn.innerText = "⏳ GPS...";
+      try {
+        var pos = await obterPosicaoAtualDetalhada();
+        if (MAPA_FINAL_LEAFLET) MAPA_FINAL_LEAFLET.setView([pos.lat, pos.lon], 17);
+        selecionarPontoNoMapaFinal(pos.lat, pos.lon, true);
+      } catch (err) {
+        setMsg(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "🎯 Meu GPS";
+      }
+    }
+
+    function aoTeclarBuscaMapaFinal(e) {
+      if (e && e.key === "Enter") {
+        e.preventDefault();
+        buscarEnderecoNoMapaFinal();
+      }
+    }
+
+    async function buscarEnderecoNoMapaFinal() {
+      var termo = document.getElementById("buscaMapaFinalInput").value.trim();
+      if (!termo) return;
+
+      var coordsDiretas = extrairCoordenadasTexto(termo);
+      if (coordsDiretas) {
+        if (MAPA_FINAL_LEAFLET) MAPA_FINAL_LEAFLET.setView([coordsDiretas.lat, coordsDiretas.lon], 16);
+        selecionarPontoNoMapaFinal(coordsDiretas.lat, coordsDiretas.lon, true);
+        return;
+      }
+
+      if (!navigator.onLine) {
+        setMsg("Busca por endereço requer internet. Offline, use 🎯 Meu GPS ou digite lat, lon.");
+        return;
+      }
+
+      var btn = document.getElementById("btnBuscarMapaFinal");
+      btn.disabled = true;
+      btn.innerText = "⏳";
+      setMsg("Buscando ponto de pouso no mapa...");
+      try {
+        var url = "https://nominatim.openstreetmap.org/search?format=json&countrycodes=br&limit=1&q=" + encodeURIComponent(termo);
+        var resp = await fetch(url, { headers: { "Accept": "application/json" } });
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        var lista = await resp.json();
+        if (lista && lista.length > 0) {
+          var lat = Number(lista[0].lat);
+          var lon = Number(lista[0].lon);
+          if (MAPA_FINAL_LEAFLET) MAPA_FINAL_LEAFLET.setView([lat, lon], 16);
+          selecionarPontoNoMapaFinal(lat, lon, true);
+        } else {
+          setMsg("Local não encontrado. Tente incluir cidade/estado ou toque diretamente no mapa.");
+        }
+      } catch (err) {
+        setMsg("Não foi possível buscar o endereço agora. Toque diretamente no mapa do pouso.");
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "🔎 Ir";
+      }
+    }
+
+    function abrirMapsExternoFinal() {
+      var c = MAPA_FINAL_ULTIMA_COORD ||
+        extrairCoordenadasTexto(document.getElementById("localFinal").value) ||
+        (SESSAO ? (extrairCoordenadasTexto(SESSAO.localizacao) || extrairCoordenadasTexto(SESSAO.coordsMslRef)) : null);
+      var url = c ? gerarLinkGoogleMaps(c) : "https://maps.google.com";
+      window.open(url, "_blank", "noopener");
+    }
+
+    // ========================================================================
+    // 6D. GERADOR DE IMAGEM DO MAPA TÁTICO (CANVAS PNG + RAIO + EXPORTAÇÃO)
+    // ========================================================================
+    function latLonParaPixelGlobal(lat, lon, z) {
+      var scale = 256 * Math.pow(2, z);
+      var x = (lon + 180) / 360 * scale;
+      var latRad = Math.max(-85.0511, Math.min(85.0511, lat)) * Math.PI / 180;
+      var sinLat = Math.sin(latRad);
+      var y = (0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI)) * scale;
+      return { x: x, y: y };
+    }
+
+    function metrosPorPixel(lat, z) {
+      return (156543.03392 * Math.cos(lat * Math.PI / 180)) / Math.pow(2, z);
+    }
+
+    function calcularZoomIdealMapa(lat, raioM, distPontosM, mapW, mapH) {
+      var spanMetros = Math.max(Number(raioM) || 0, (Number(distPontosM) || 0) * 0.65);
+      if (spanMetros <= 0) return 16;
+      var limitePx = Math.min(mapW, mapH) * 0.34; // diâmetro ≈ 68% do menor lado
+      for (var z = 18; z >= 10; z--) {
+        var rPx = spanMetros / metrosPorPixel(lat, z);
+        if (rPx <= limitePx) return z;
+      }
+      return 10;
+    }
+
+    function obterUrlsTileExport(camada, z, x, y) {
+      if (camada === "satelite") {
+        return [
+          "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/" + z + "/" + y + "/" + x
+        ];
+      }
+      if (camada === "mapa") {
+        return [
+          "https://tile.openstreetmap.org/" + z + "/" + x + "/" + y + ".png"
+        ];
+      }
+      // hibrido (satélite + vias + rótulos)
+      return [
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/" + z + "/" + y + "/" + x,
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/" + z + "/" + y + "/" + x,
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/" + z + "/" + y + "/" + x
+      ];
+    }
+
+    function carregarImagemCors(url, timeoutMs) {
+      return new Promise(function(resolve) {
+        var img = new Image();
+        img.crossOrigin = "anonymous";
+        var concluido = false;
+        var timer = setTimeout(function() {
+          if (!concluido) {
+            concluido = true;
+            resolve(null);
+          }
+        }, timeoutMs || 4500);
+
+        img.onload = function() {
+          if (!concluido) {
+            concluido = true;
+            clearTimeout(timer);
+            resolve(img);
+          }
+        };
+        img.onerror = function() {
+          if (!concluido) {
+            concluido = true;
+            clearTimeout(timer);
+            resolve(null);
+          }
+        };
+        img.src = url;
+      });
+    }
+
+    function truncarTextoCanvas(ctx, texto, maxLargura) {
+      var s = String(texto || "");
+      if (ctx.measureText(s).width <= maxLargura) return s;
+      while (s.length > 3 && ctx.measureText(s + "…").width > maxLargura) {
+        s = s.slice(0, -1);
+      }
+      return s + "…";
+    }
+
+    function desenharPillCanvas(ctx, x, y, w, h, r, fill, stroke) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke(); }
+    }
+
+    function escolherEscalaBonita(mPorPx) {
+      var opcoes = [10, 20, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000];
+      for (var i = 0; i < opcoes.length; i++) {
+        var px = opcoes[i] / mPorPx;
+        if (px >= 75 && px <= 185) return { metros: opcoes[i], px: px };
+      }
+      var fallback = opcoes[opcoes.length - 1];
+      return { metros: fallback, px: Math.min(180, Math.max(70, fallback / mPorPx)) };
+    }
+
+    function desenharGradeRadarFallback(ctx, mapX, mapY, mapW, mapH) {
+      ctx.fillStyle = "#0b162a";
+      ctx.fillRect(mapX, mapY, mapW, mapH);
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.14)";
+      ctx.lineWidth = 1;
+      for (var gx = mapX; gx <= mapX + mapW; gx += 48) {
+        ctx.beginPath(); ctx.moveTo(gx, mapY); ctx.lineTo(gx, mapY + mapH); ctx.stroke();
+      }
+      for (var gy = mapY; gy <= mapY + mapH; gy += 48) {
+        ctx.beginPath(); ctx.moveTo(mapX, gy); ctx.lineTo(mapX + mapW, gy); ctx.stroke();
+      }
+      var cx = mapX + mapW / 2;
+      var cy = mapY + mapH / 2;
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.22)";
+      [75, 150, 225].forEach(function(rad) {
+        ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke();
+      });
+    }
+
+    function desenharSobreposicoesTaticasCanvas(ctx, params, mapX, mapY, mapW, mapH, z, centroPx, mPorPx) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(mapX, mapY, mapW, mapH);
+      ctx.clip();
+
+      var pPrincipal = latLonParaPixelGlobal(params.coordPrincipal.lat, params.coordPrincipal.lon, z);
+      var pxMain = mapX + mapW / 2 + (pPrincipal.x - centroPx.x);
+      var pyMain = mapY + mapH / 2 + (pPrincipal.y - centroPx.y);
+
+      // 1. Círculo do raio de ação
+      var raioM = Number(params.raioM) || 0;
+      if (raioM > 0) {
+        var raioPx = raioM / mPorPx;
+        var excedeuRaio = raioM > APP_CONFIG.LIMITE_RAIO_ABERTA_M;
+        var corRaio = excedeuRaio ? "#ef4444" : (params.modo === "FIM" ? "#22c55e" : "#38bdf8");
+        var fillRaio = excedeuRaio ? "rgba(239,68,68,0.18)" : (params.modo === "FIM" ? "rgba(34,197,94,0.18)" : "rgba(56,189,248,0.18)");
+
+        ctx.beginPath();
+        ctx.arc(pxMain, pyMain, raioPx, 0, Math.PI * 2);
+        ctx.fillStyle = fillRaio;
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = corRaio;
+        ctx.setLineDash([10, 6]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Etiqueta do raio na borda superior do círculo
+        var lblRaio = "RAIO: " + raioM + " m" + (excedeuRaio ? " • FORA CAT. ABERTA" : "");
+        ctx.font = "bold 13px -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif";
+        var wLbl = ctx.measureText(lblRaio).width + 18;
+        var lx = Math.max(mapX + 10, Math.min(mapX + mapW - wLbl - 10, pxMain - wLbl / 2));
+        var ly = Math.max(mapY + 12, pyMain - raioPx - 28);
+        desenharPillCanvas(ctx, lx, ly, wLbl, 24, 6, "rgba(11,18,32,0.88)", corRaio);
+        ctx.fillStyle = "#f8fafc";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(lblRaio, lx + wLbl / 2, ly + 12.5);
+      }
+
+      // 2. Se Relatório Pós-Voo tiver decolagem diferente do pouso (> 20 m), plota ambos conectados
+      if (params.modo === "FIM" && params.coordSecundaria) {
+        var pDec = latLonParaPixelGlobal(params.coordSecundaria.lat, params.coordSecundaria.lon, z);
+        var pxDec = mapX + mapW / 2 + (pDec.x - centroPx.x);
+        var pyDec = mapY + mapH / 2 + (pDec.y - centroPx.y);
+
+        ctx.beginPath();
+        ctx.moveTo(pxDec, pyDec);
+        ctx.lineTo(pxMain, pyMain);
+        ctx.strokeStyle = "#fbbf24";
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([6, 5]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Pino Decolagem (D)
+        ctx.beginPath(); ctx.arc(pxDec, pyDec, 11, 0, Math.PI * 2);
+        ctx.fillStyle = "#0284c7"; ctx.fill();
+        ctx.lineWidth = 2.5; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 12px Arial, sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("D", pxDec, pyDec + 0.5);
+      }
+
+      // 3. Marcador principal com mira tática
+      var corPino = params.modo === "FIM" ? "#16a34a" : "#0284c7";
+      ctx.strokeStyle = "rgba(255,255,255,0.85)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pxMain - 20, pyMain); ctx.lineTo(pxMain - 12, pyMain);
+      ctx.moveTo(pxMain + 12, pyMain); ctx.lineTo(pxMain + 20, pyMain);
+      ctx.moveTo(pxMain, pyMain - 20); ctx.lineTo(pxMain, pyMain - 12);
+      ctx.moveTo(pxMain, pyMain + 12); ctx.lineTo(pxMain, pyMain + 20);
+      ctx.stroke();
+
+      ctx.beginPath(); ctx.arc(pxMain, pyMain, 12, 0, Math.PI * 2);
+      ctx.fillStyle = corPino; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+
+      ctx.beginPath(); ctx.arc(pxMain, pyMain, 4, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff"; ctx.fill();
+
+      // Etiqueta do ponto
+      var tagPonto = params.modo === "FIM" ? "POUSO FINAL" : "PONTO DE OPERAÇÃO";
+      ctx.font = "bold 12px -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif";
+      var wTag = ctx.measureText(tagPonto).width + 16;
+      var tx = Math.max(mapX + 10, Math.min(mapX + mapW - wTag - 10, pxMain - wTag / 2));
+      var ty = Math.min(mapY + mapH - 36, pyMain + 18);
+      desenharPillCanvas(ctx, tx, ty, wTag, 22, 5, "rgba(11,18,32,0.88)", corPino);
+      ctx.fillStyle = "#f8fafc";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(tagPonto, tx + wTag / 2, ty + 11.5);
+
+      // 4. Seta Norte (canto superior direito)
+      var nx = mapX + mapW - 42;
+      var ny = mapY + 34;
+      ctx.beginPath(); ctx.arc(nx, ny, 20, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(11,18,32,0.82)"; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = "#38bdf8"; ctx.stroke();
+      ctx.fillStyle = "#ef4444";
+      ctx.beginPath(); ctx.moveTo(nx, ny - 13); ctx.lineTo(nx - 6, ny + 1); ctx.lineTo(nx + 6, ny + 1); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 11px Arial, sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("N", nx, ny + 10);
+
+      // 5. Barra de escala métrica (canto inferior esquerdo)
+      var esc = escolherEscalaBonita(mPorPx);
+      var escLbl = esc.metros >= 1000 ? ((esc.metros / 1000) + " km") : (esc.metros + " m");
+      var ex = mapX + 14;
+      var ey = mapY + mapH - 36;
+      desenharPillCanvas(ctx, ex, ey, esc.px + 22, 26, 5, "rgba(11,18,32,0.84)", "rgba(148,163,184,0.4)");
+      ctx.strokeStyle = "#f8fafc";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(ex + 11, ey + 15); ctx.lineTo(ex + 11, ey + 20);
+      ctx.lineTo(ex + 11 + esc.px, ey + 20); ctx.lineTo(ex + 11 + esc.px, ey + 15);
+      ctx.stroke();
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 11px monospace";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(escLbl, ex + 11 + esc.px / 2, ey + 9);
+
+      // 6. Crédito da camada (canto inferior direito)
+      var credito = params.camada === "mapa" ? "© OpenStreetMap • Logbook RPA" : "Esri World Imagery • Logbook RPA";
+      ctx.font = "11px Arial, sans-serif";
+      var wCred = ctx.measureText(credito).width + 14;
+      desenharPillCanvas(ctx, mapX + mapW - wCred - 10, mapY + mapH - 28, wCred, 20, 4, "rgba(11,18,32,0.78)", null);
+      ctx.fillStyle = "#cbd5e1";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(credito, mapX + mapW - wCred / 2 - 10, mapY + mapH - 18);
+
+      ctx.restore();
+    }
+
+    function desenharMolduraTaticaCanvas(ctx, W, H, mapY, mapH, params) {
+      var corTema = params.modo === "FIM" ? "#22c55e" : "#38bdf8";
+
+      // Cabeçalho superior (0 .. mapY)
+      ctx.fillStyle = "#0b1220";
+      ctx.fillRect(0, 0, W, mapY);
+      ctx.fillStyle = corTema;
+      ctx.fillRect(0, mapY - 3, W, 3);
+
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "bold 12px -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif";
+      ctx.fillText(APP_CONFIG.NOME_INSTITUICAO + " • SOARP / GTA — CONTROLE DE OPERAÇÕES RPA", 18, 12);
+
+      ctx.fillStyle = corTema;
+      ctx.font = "800 22px -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif";
+      ctx.fillText(params.modo === "FIM" ? "RELATÓRIO PÓS-VOO — MAPA DO POUSO" : "MANIFESTO DE OPERAÇÃO DE VOO — MAPA", 18, 32);
+
+      // Chip ID + Prefixo à direita
+      var chipTxt = params.idVoo + "  •  " + params.prefixo;
+      ctx.font = "bold 14px monospace";
+      var chipW = ctx.measureText(chipTxt).width + 24;
+      desenharPillCanvas(ctx, W - chipW - 18, 14, chipW, 28, 14, "#1e3a8a", "#38bdf8");
+      ctx.fillStyle = "#e0f2fe";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(chipTxt, W - chipW / 2 - 18, 28.5);
+
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "bold 12px -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText(truncarTextoCanvas(ctx, params.modelo + " • " + params.orgaoUnidade, 360), W - 18, 56);
+
+      // Rodapé de telemetria (mapY + mapH .. H)
+      var fy = mapY + mapH;
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, fy, W, H - fy);
+      ctx.fillStyle = "#2b3b55";
+      ctx.fillRect(0, fy, W, 2);
+
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+
+      // Linha 1
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 15px -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif";
+      ctx.fillText(truncarTextoCanvas(ctx, "OPERAÇÃO: " + params.operacao, 590), 18, fy + 14);
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "bold 13px -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText(truncarTextoCanvas(ctx, "PILOTO: " + params.piloto, 320), W - 18, fy + 15);
+
+      // Linha 2 (Coordenadas, Raio, Altitude)
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#7dd3fc";
+      ctx.font = "bold 14px monospace";
+      var raioTxt = params.raioM ? (params.raioM + " m") : "N/I";
+      ctx.fillText("COORD: " + params.coordPrincipal.texto + "   |   RAIO: " + raioTxt, 18, fy + 44);
+
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "bold 13px monospace";
+      ctx.textAlign = "right";
+      ctx.fillText(truncarTextoCanvas(ctx, "ALT: " + params.resumoAltitude, 370), W - 18, fy + 45);
+
+      // Linha 3 (Metadados específicos de Manifesto ou Pós-Voo)
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "13px -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif";
+      ctx.fillText(truncarTextoCanvas(ctx, params.linhaRodape1, W - 36), 18, fy + 74);
+
+      // Linha 4 (Link Google Maps)
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "bold 12px monospace";
+      ctx.fillText(truncarTextoCanvas(ctx, "GOOGLE MAPS: " + params.mapsUrl, W - 36), 18, fy + 102);
+    }
+
+    async function renderizarMapaCanvasParaBlob(params, permitirTiles) {
+      var W = 960;
+      var H = 680;
+      var mapX = 0;
+      var mapY = 76;
+      var mapW = W;
+      var mapH = 472;
+
+      var canvas = document.createElement("canvas");
+      canvas.width = W;
+      canvas.height = H;
+      var ctx = canvas.getContext("2d");
+
+      var centroLat = params.coordPrincipal.lat;
+      var centroLon = params.coordPrincipal.lon;
+      var distPontosM = 0;
+
+      if (params.modo === "FIM" && params.coordSecundaria) {
+        distPontosM = calcularDistanciaMetros(params.coordPrincipal, params.coordSecundaria);
+        if (distPontosM > 20 && distPontosM < 25000) {
+          centroLat = (params.coordPrincipal.lat + params.coordSecundaria.lat) / 2;
+          centroLon = (params.coordPrincipal.lon + params.coordSecundaria.lon) / 2;
+        }
+      }
+
+      var z = calcularZoomIdealMapa(centroLat, params.raioM, distPontosM, mapW, mapH);
+      var centroPx = latLonParaPixelGlobal(centroLat, centroLon, z);
+      var mPorPx = metrosPorPixel(centroLat, z);
+
+      // Fundo tático base
+      desenharGradeRadarFallback(ctx, mapX, mapY, mapW, mapH);
+
+      // Carrega e desenha os tiles reais do mapa (com CORS anonymous)
+      if (permitirTiles && navigator.onLine) {
+        var topLeftX = centroPx.x - mapW / 2;
+        var topLeftY = centroPx.y - mapH / 2;
+        var minTileX = Math.floor(topLeftX / 256);
+        var maxTileX = Math.floor((topLeftX + mapW) / 256);
+        var minTileY = Math.floor(topLeftY / 256);
+        var maxTileY = Math.floor((topLeftY + mapH) / 256);
+        var maxIndex = Math.pow(2, z);
+
+        var camadasUrls = obterUrlsTileExport(params.camada, z, 0, 0).length;
+        for (var layerIdx = 0; layerIdx < camadasUrls; layerIdx++) {
+          var tarefas = [];
+          for (var tx = minTileX; tx <= maxTileX; tx++) {
+            for (var ty = minTileY; ty <= maxTileY; ty++) {
+              if (ty < 0 || ty >= maxIndex) continue;
+              var wrapX = ((tx % maxIndex) + maxIndex) % maxIndex;
+              var urls = obterUrlsTileExport(params.camada, z, wrapX, ty);
+              var urlTile = urls[layerIdx];
+              if (!urlTile) continue;
+              (function(tileX, tileY, u) {
+                tarefas.push(carregarImagemCors(u, 4500).then(function(img) {
+                  return { img: img, x: tileX, y: tileY };
+                }));
+              })(tx, ty, urlTile);
+            }
+          }
+          var resultados = await Promise.all(tarefas);
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(mapX, mapY, mapW, mapH);
+          ctx.clip();
+          for (var r = 0; r < resultados.length; r++) {
+            var item = resultados[r];
+            if (!item.img) continue;
+            var dx = Math.round(mapX + item.x * 256 - topLeftX);
+            var dy = Math.round(mapY + item.y * 256 - topLeftY);
+            ctx.drawImage(item.img, dx, dy, 256, 256);
+          }
+          ctx.restore();
+        }
+      }
+
+      desenharSobreposicoesTaticasCanvas(ctx, params, mapX, mapY, mapW, mapH, z, centroPx, mPorPx);
+      desenharMolduraTaticaCanvas(ctx, W, H, mapY, mapH, params);
+
+      return await new Promise(function(resolve, reject) {
+        try {
+          var dataUrl = canvas.toDataURL("image/png");
+          canvas.toBlob(function(blob) {
+            resolve({ blob: blob, dataUrl: dataUrl });
+          }, "image/png");
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    function atualizarBotoesCamadaExport(modo) {
+      var cam = MAPA_EXPORT_STATE[modo].camada;
+      var pref = modo === "AUTH" ? "btnExpAuth" : "btnExpFim";
+      var bH = document.getElementById(pref + "Hib");
+      var bS = document.getElementById(pref + "Sat");
+      var bM = document.getElementById(pref + "Map");
+      if (bH) bH.classList.toggle("ativo", cam === "hibrido");
+      if (bS) bS.classList.toggle("ativo", cam === "satelite");
+      if (bM) bM.classList.toggle("ativo", cam === "mapa");
+    }
+
+    function trocarCamadaExport(modo, camada) {
+      MAPA_EXPORT_STATE[modo].camada = camada;
+      atualizarBotoesCamadaExport(modo);
+      gerarImagemMapaTatico(modo);
+    }
+
+    async function gerarImagemMapaTatico(modo) {
+      var isAuth = (modo === "AUTH");
+      var stEl = document.getElementById(isAuth ? "statusMapaAuth" : "statusMapaFinal");
+      var imgEl = document.getElementById(isAuth ? "imgMapaAuth" : "imgMapaFinal");
+      var linkMapsEl = document.getElementById(isAuth ? "linkMapsExportAuth" : "linkMapsExportFinal");
+      var btnComp = document.getElementById(isAuth ? "btnCompartilharAuth" : "btnCompartilharFinal");
+      var btnDown = document.getElementById(isAuth ? "btnBaixarMapaAuth" : "btnBaixarMapaFinal");
+
+      var s = isAuth ? SESSAO : (ULTIMO_FIM_CTX ? ULTIMO_FIM_CTX.sessao : null);
+      var dadosFim = isAuth ? null : (ULTIMO_FIM_CTX ? ULTIMO_FIM_CTX.dadosFim : null);
+      if (!s) return;
+
+      var coordDec = extrairCoordenadasTexto(s.localizacao) || extrairCoordenadasTexto(s.coordsMslRef);
+      var coordPrincipal = isAuth
+        ? coordDec
+        : (extrairCoordenadasTexto(dadosFim ? dadosFim.localizacao : "") || coordDec);
+
+      var coordSecundaria = null;
+      if (!isAuth && coordDec && coordPrincipal && calcularDistanciaMetros(coordDec, coordPrincipal) > 20) {
+        coordSecundaria = coordDec;
+      }
+
+      atualizarBotoesCamadaExport(modo);
+
+      if (!coordPrincipal) {
+        MAPA_EXPORT_STATE[modo].blob = null;
+        MAPA_EXPORT_STATE[modo].dataUrl = "";
+        MAPA_EXPORT_STATE[modo].mapsUrl = "";
+        imgEl.style.display = "none";
+        linkMapsEl.style.display = "none";
+        if (btnComp) btnComp.disabled = true;
+        if (btnDown) btnDown.disabled = true;
+        stEl.style.display = "block";
+        stEl.innerText = "ℹ️ Sem coordenadas GPS registradas para gerar a imagem do mapa.";
+        return;
+      }
+
+      var mapsUrl = gerarLinkGoogleMaps(coordPrincipal);
+      MAPA_EXPORT_STATE[modo].mapsUrl = mapsUrl;
+      MAPA_EXPORT_STATE[modo].filename = (isAuth ? "Manifesto_" : "Relatorio_") + s.idVoo + "_Mapa.png";
+      linkMapsEl.href = mapsUrl;
+      linkMapsEl.style.display = "inline-flex";
+
+      stEl.style.display = "block";
+      stEl.innerText = "⏳ Gerando imagem do mapa com localização e raio de ação...";
+      imgEl.style.display = "none";
+      if (btnComp) btnComp.disabled = true;
+      if (btnDown) btnDown.disabled = true;
+
+      var linhaRodape1 = isAuth
+        ? ("SARPAS: " + s.sarpas + "  •  " + s.tipoOperacao + " | " + s.periodo + "  •  REGISTRADO: " + s.dataSolicitacao)
+        : ("TEMPO REAL: " + dadosFim.tempoRealVoo + "  •  BATERIAS: " + dadosFim.bateriasUsadas +
+           (dadosFim.tempoMedioBateria ? " (MÉDIA " + dadosFim.tempoMedioBateria + ")" : "") +
+           "  •  POUSO: " + dadosFim.dataHoraPouso + "  •  STATUS: " + dadosFim.statusPosVoo);
+
+      var params = {
+        modo: modo,
+        camada: MAPA_EXPORT_STATE[modo].camada || "hibrido",
+        idVoo: s.idVoo,
+        prefixo: s.prefixo,
+        modelo: s.modelo,
+        orgaoUnidade: formatarOrgaoUnidade(s),
+        operacao: s.operacao,
+        piloto: s.piloto,
+        coordPrincipal: coordPrincipal,
+        coordSecundaria: coordSecundaria,
+        raioM: Number(String(s.raioOperacaoM || "").trim().replace(",", ".")) || 0,
+        resumoAltitude: formatarResumoAltitudeSessao(s),
+        linhaRodape1: linhaRodape1,
+        mapsUrl: mapsUrl
+      };
+
+      try {
+        var resCanvas;
+        try {
+          resCanvas = await renderizarMapaCanvasParaBlob(params, true);
+        } catch (errCors) {
+          // Fallback garantido caso algum tile bloqueie CORS no navegador
+          resCanvas = await renderizarMapaCanvasParaBlob(params, false);
+        }
+
+        MAPA_EXPORT_STATE[modo].blob = resCanvas.blob;
+        MAPA_EXPORT_STATE[modo].dataUrl = resCanvas.dataUrl;
+        imgEl.src = resCanvas.dataUrl;
+        imgEl.style.display = "block";
+        stEl.style.display = "none";
+        if (btnComp) btnComp.disabled = false;
+        if (btnDown) btnDown.disabled = false;
+      } catch (err) {
+        stEl.style.display = "block";
+        stEl.innerText = "⚠️ Não foi possível gerar a imagem do mapa agora. O link do Google Maps continua disponível abaixo.";
+      }
+    }
+
+    function baixarImagemMapa(modo) {
+      var st = MAPA_EXPORT_STATE[modo];
+      if (!st || !st.dataUrl) {
+        setMsg("Imagem do mapa ainda não está pronta.");
+        return;
+      }
+      var a = document.createElement("a");
+      a.href = st.dataUrl;
+      a.download = st.filename || "Logbook_RPA_Mapa.png";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setMsg("Imagem salva (" + a.download + "). Anexe no grupo de WhatsApp junto com o texto.");
+    }
+
+    async function compartilharMapaETexto(modo) {
+      var isAuth = (modo === "AUTH");
+      var st = MAPA_EXPORT_STATE[modo];
+      var texto = isAuth ? (SESSAO ? SESSAO.textoSolicitacao : "") : ULTIMO_RELATORIO_FINAL;
+      var whatsBase = isAuth ? WHATS_AUTH_BASE : WHATS_REL_BASE;
+
+      if (!st || !st.blob) {
+        setMsg("Imagem do mapa indisponível. Abrindo WhatsApp apenas com o texto e link do Google Maps.");
+        window.open(whatsBase + encodeURIComponent(texto), "_blank", "noopener");
+        if (!isAuth) marcarRelatorioWhatsEnviado();
+        return;
+      }
+
+      try {
+        var arquivo = new File([st.blob], st.filename || "Logbook_RPA_Mapa.png", { type: "image/png" });
+        if (navigator.share && navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+          await navigator.share({
+            files: [arquivo],
+            title: isAuth ? "Manifesto de Operação de Voo RPA" : "Relatório Final de Voo RPA",
+            text: texto
+          });
+          if (!isAuth) marcarRelatorioWhatsEnviado();
+          setMsg("Imagem do mapa e texto enviados ao compartilhamento!");
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") {
+          setMsg("Compartilhamento cancelado.");
+          return;
+        }
+      }
+
+      // Fallback automático (PC ou navegadores sem Web Share de arquivos): baixa PNG + abre WhatsApp com o texto e link
+      baixarImagemMapa(modo);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(texto).catch(function() {});
+      }
+      window.open(whatsBase + encodeURIComponent(texto), "_blank", "noopener");
+      if (!isAuth) marcarRelatorioWhatsEnviado();
+      setMsg("Mapa PNG baixado e WhatsApp aberto com o texto + link do Google Maps. Basta anexar a imagem baixada.");
+    }
+
+    // ========================================================================
+    // 7. COMPOSIÇÃO DOS RELATÓRIOS WHATSAPP (MANIFESTO + AGL/MSL + GOOGLE MAPS)
     // ========================================================================
     function formatarOrgaoUnidade(s) {
       return s.orgao + (s.unidade ? " / " + s.unidade : "");
@@ -1941,6 +3007,8 @@
       ];
       if (s.observador) linhas.push("👀 *Observador:* " + s.observador);
       linhas.push("📍 *Local / Coord.:* " + s.localizacao);
+      var coordsSol = extrairCoordenadasTexto(s.localizacao) || extrairCoordenadasTexto(s.coordsMslRef);
+      if (coordsSol) linhas.push("🗺️ *Google Maps:* " + gerarLinkGoogleMaps(coordsSol));
       linhas.push("🧭 *Tipo / Período:* " + s.tipoOperacao + " | " + s.periodo);
       if (s.clima) linhas.push("🌤️ *Meteorologia:* " + s.clima);
       anexarLinhasAltitudeWhats(linhas, s);
@@ -1967,7 +3035,9 @@
         "👨‍✈️ *Piloto:* " + s.piloto
       ];
       if (s.observador) linhas.push("👀 *Observador:* " + s.observador);
-      linhas.push("📍 *Local:* " + dadosFim.localizacao);
+      linhas.push("📍 *Local do Pouso:* " + dadosFim.localizacao);
+      var coordsFim = extrairCoordenadasTexto(dadosFim.localizacao) || extrairCoordenadasTexto(s.localizacao) || extrairCoordenadasTexto(s.coordsMslRef);
+      if (coordsFim) linhas.push("🗺️ *Google Maps (Pouso):* " + gerarLinkGoogleMaps(coordsFim));
       anexarLinhasAltitudeWhats(linhas, s);
       if (s.raioOperacaoM) linhas.push("⭕ *Raio Planejado:* " + s.raioOperacaoM + " m");
       if (s.alertaCategoria && s.alertaCategoria.excedeu) {
@@ -2152,7 +3222,9 @@
       document.getElementById("previewSolicitacao").innerText = SESSAO.textoSolicitacao.split("*").join("");
       document.getElementById("linkWhatsAuth").href = WHATS_AUTH_BASE + encodeURIComponent(SESSAO.textoSolicitacao);
       document.getElementById("sarpasConfirmacao").value = SESSAO.sarpas || "";
+      MAPA_EXPORT_STATE.AUTH.camada = MAPA_CAMADA_ATIVA || "hibrido";
       mostrarEtapa("AUTH");
+      gerarImagemMapaTatico("AUTH");
     }
 
     async function confirmarAutorizacaoEIniciar() {
@@ -2333,7 +3405,10 @@
       document.getElementById("altitudeFinalDisplay").value = formatarResumoAltitudeSessao(SESSAO);
       var inpBat = document.getElementById("bateriasUsadas");
       inpBat.value = "";
-      document.getElementById("localFinal").value = SESSAO.localizacao || "";
+      fecharMiniMapaFinal();
+      document.getElementById("localFinal").value = (SESSAO.localizacao || "").toUpperCase();
+      document.getElementById("buscaMapaFinalInput").value = "";
+      aoAlterarLocalFinal();
       document.getElementById("intercorrencias").value = "";
       inpBat.focus();
     }
@@ -2360,7 +3435,7 @@
       var linkW = document.getElementById("linkWhatsFinal");
       if (linkW) {
         linkW.classList.remove("enviado");
-        linkW.innerText = "📲 ENVIAR RELATÓRIO FINAL NO WHATSAPP";
+        linkW.innerText = "📲 ENVIAR TEXTO DO RELATÓRIO NO WHATSAPP";
       }
     }
 
@@ -2392,7 +3467,7 @@
       setMsg("Gravando encerramento na planilha...");
 
       var statusPos = document.getElementById("statusPosVoo").value;
-      var localFinal = document.getElementById("localFinal").value.trim() || SESSAO.localizacao;
+      var localFinal = (document.getElementById("localFinal").value.trim() || SESSAO.localizacao).toUpperCase();
       var intercorrencias = document.getElementById("intercorrencias").value.trim() || "Sem alterações";
       var segPorBateria = Math.round((Number(SESSAO.duracaoSegundosFinal) || 0) / Math.max(1, baterias));
       var tempoMedioBateria = formatarSegundos(segPorBateria);
@@ -2424,6 +3499,9 @@
         };
 
         ULTIMO_RELATORIO_FINAL = montarTextoRelatorioFinalWhats(SESSAO, dadosFim);
+        ULTIMO_FIM_CTX = { sessao: Object.assign({}, SESSAO), dadosFim: Object.assign({}, dadosFim) };
+        MAPA_EXPORT_STATE.FIM.camada = MAPA_FINAL_CAMADA_ATIVA || MAPA_CAMADA_ATIVA || "hibrido";
+        fecharMiniMapaFinal();
 
         document.getElementById("chipIdFinal").innerText = SESSAO.idVoo;
         document.getElementById("previewRelatorioFinal").innerText = ULTIMO_RELATORIO_FINAL.split("*").join("");
@@ -2433,6 +3511,7 @@
         SESSAO = null;
         salvarSessaoLocal();
         mostrarEtapa("FIM");
+        gerarImagemMapaTatico("FIM");
         setMsg(res.mensagem);
         carregarDadosIniciais();
       } catch (err) {
@@ -2447,6 +3526,17 @@
     function iniciarNovaMissao() {
       resetarBotaoWhatsFinal();
       fecharMiniMapa();
+      fecharMiniMapaFinal();
+      ULTIMO_FIM_CTX = null;
+      MAPA_FINAL_ULTIMA_COORD = null;
+      if (MAPA_FINAL_LEAFLET && MAPA_FINAL_MARKER) {
+        MAPA_FINAL_LEAFLET.removeLayer(MAPA_FINAL_MARKER);
+        MAPA_FINAL_MARKER = null;
+      }
+      if (MAPA_FINAL_LEAFLET && MAPA_FINAL_CIRCULO) {
+        MAPA_FINAL_LEAFLET.removeLayer(MAPA_FINAL_CIRCULO);
+        MAPA_FINAL_CIRCULO = null;
+      }
       FONTE_ELEVACAO_ATUAL = "";
       COORD_MSL_REF_ATUAL = "";
       COORD_MSL_ELEV_OBTIDA = "";
