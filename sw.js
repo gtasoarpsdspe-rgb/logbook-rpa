@@ -1,13 +1,16 @@
 /**
  * ============================================================================
  * SERVICE WORKER — LOGBOOK RPA (SDS-PE)
- * Estratégia: Network-First (sempre busca a versão mais recente no GitHub Pages)
- * Fallback Offline: mantém o aplicativo abrindo sem internet (inclusive via
- * links com ?prefixo=PP-XXXXXX dos QR Codes dos cases).
+ * Estratégia: Network-First com Timeout de 2,5 segundos (campo / 4G fraco)
+ * - Com internet boa: carrega sempre a versão mais recente do GitHub Pages.
+ * - Com sinal 4G fraco/travado (> 2,5 s) ou offline: abre imediatamente o
+ *   cache local (inclusive via QR Codes ?prefixo=PP-XXXXXX dos cases).
+ * - No 1º acesso absoluto (sem cache prévio): aguarda a rede sem cortar em 2,5 s.
  * ============================================================================
  */
 
-const CACHE_NAME = "logbook-rpa-network-first-v3";
+const CACHE_NAME = "logbook-rpa-network-first-v3.1";
+const NETWORK_TIMEOUT_MS = 2500;
 
 const CORE_ASSETS = [
   "./",
@@ -20,30 +23,48 @@ const OPTIONAL_ASSETS = [
   "./icon-512.png"
 ];
 
+/**
+ * Executa fetch validando na rede (no-cache) com limite máximo de tempo.
+ */
+async function fetchComTimeout(url, timeoutMs) {
+  if (typeof AbortController === "undefined") {
+    return fetch(url, { cache: "no-cache" });
+  }
+
+  const controller = new AbortController();
+  const timerId = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    return await fetch(url, {
+      cache: "no-cache",
+      signal: controller.signal
+    });
+  } finally {
+    clearTimeout(timerId);
+  }
+}
+
 // 1. Instalação: faz pré-cache dos arquivos essenciais e ativa imediatamente
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
-      // Pré-cache obrigatório com validação na rede (evita guardar cópia velha do HTTP cache)
       await Promise.all(
         CORE_ASSETS.map(async (url) => {
           try {
-            const req = new Request(url, { cache: "no-cache" });
-            const res = await fetch(req);
+            const res = await fetch(url, { cache: "no-cache" });
             if (res && res.ok) {
               await cache.put(url, res);
             }
           } catch (err) {
-            // Se falhar algum item secundário durante instalação offline, não aborta
+            // Não aborta a instalação caso haja falha momentânea de rede
           }
         })
       );
 
-      // Pré-cache opcional (ex.: icon-512.png, caso exista no repositório)
       await Promise.all(
         OPTIONAL_ASSETS.map(async (url) => {
           try {
-            const res = await fetch(new Request(url, { cache: "no-cache" }));
+            const res = await fetch(url, { cache: "no-cache" });
             if (res && res.ok) {
               await cache.put(url, res);
             }
@@ -55,7 +76,7 @@ self.addEventListener("install", (event) => {
   self.skipWaiting();
 });
 
-// 2. Ativação: remove caches antigos (logbook-rpa-v2.x) e assume controle imediato
+// 2. Ativação: remove caches antigos e assume controle imediato
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
@@ -68,7 +89,7 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// 3. Interceptação de requisições: Network-First para arquivos do próprio app
+// 3. Interceptação de requisições: Network-First com Timeout de 2,5 s
 self.addEventListener("fetch", (event) => {
   const req = event.request;
 
@@ -84,21 +105,28 @@ self.addEventListener("fetch", (event) => {
   if (req.mode === "navigate") {
     event.respondWith(
       (async () => {
+        const cachedIndex =
+          (await caches.match("./index.html")) ||
+          (await caches.match(req, { ignoreSearch: true }));
+
         try {
-          const freshRes = await fetch(new Request(req.url, { cache: "no-cache" }));
+          // Só aplica corte de 2,5 s se já houver cópia local pronta para fallback
+          const freshRes = cachedIndex
+            ? await fetchComTimeout(req.url, NETWORK_TIMEOUT_MS)
+            : await fetch(req.url, { cache: "no-cache" });
+
           if (freshRes && freshRes.ok) {
-            const cache = await caches.open(CACHE_NAME);
-            cache.put("./index.html", freshRes.clone());
+            const copia = freshRes.clone();
+            event.waitUntil(
+              caches.open(CACHE_NAME).then((cache) => cache.put("./index.html", copia))
+            );
             return freshRes;
           }
           throw new Error("Resposta HTTP inválida");
         } catch (err) {
-          const cachedIndex = await caches.match("./index.html");
           if (cachedIndex) return cachedIndex;
-          const cachedAny = await caches.match(req, { ignoreSearch: true });
-          if (cachedAny) return cachedAny;
           return new Response(
-            "<h1>Logbook RPA — Sem conexão</h1><p>Conecte-se à internet uma vez para atualizar o aplicativo.</p>",
+            "<h1>Logbook RPA — Sem conexão</h1><p>Conecte-se à internet uma vez para carregar o aplicativo.</p>",
             { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } }
           );
         }
@@ -107,19 +135,25 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Demais arquivos locais (manifest.json, ícones, etc.): Network-First com fallback no cache
+  // Demais arquivos locais (manifest.json, ícones, etc.): Network-First com Timeout de 2,5 s
   event.respondWith(
     (async () => {
+      const cached = await caches.match(req, { ignoreSearch: true });
+
       try {
-        const freshRes = await fetch(new Request(req.url, { cache: "no-cache" }));
+        const freshRes = cached
+          ? await fetchComTimeout(req.url, NETWORK_TIMEOUT_MS)
+          : await fetch(req.url, { cache: "no-cache" });
+
         if (freshRes && freshRes.ok) {
-          const cache = await caches.open(CACHE_NAME);
-          cache.put(req, freshRes.clone());
+          const copia = freshRes.clone();
+          event.waitUntil(
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copia))
+          );
           return freshRes;
         }
         throw new Error("Resposta HTTP inválida");
       } catch (err) {
-        const cached = await caches.match(req, { ignoreSearch: true });
         if (cached) return cached;
         return new Response("", { status: 504, statusText: "Offline" });
       }
